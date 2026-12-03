@@ -1,0 +1,135 @@
+@startuml 08_class_observer
+title 08  Class Diagram 4/6 — Observer Pattern: Domain Events and the HUD  (Recommended)
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam roundcorner 8
+skinparam ArrowColor #455A64
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #F9A825
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+set separator none
+package "events (domain.events)" #FCE4EC {
+  abstract class GameEvent #FCE4EC;line:AD1457 {
+    +gameId: String
+    +turn: int
+  }
+  class GameStarted #FCE4EC;line:AD1457 {
+    +lives: int
+    +hero: Position
+    +exits: List<Position>
+    +levelId: String
+  }
+  class HeroMoved #FCE4EC;line:AD1457 {
+    +from: Position
+    +to: Position
+  }
+  class LifeLost #FCE4EC;line:AD1457 {
+    +cause: LossCause
+    +livesLeft: int
+    +respawnAt: Position
+  }
+  enum LossCause #FCE4EC;line:AD1457 {
+    ENEMY
+    WELL
+  }
+  class GemCollected #FCE4EC;line:AD1457 {
+    +lives: int
+    +gemsCollected: int
+  }
+  class GemSpawned #FCE4EC;line:AD1457 {
+    +at: Position
+  }
+  class TeleportedThroughLoophole #FCE4EC;line:AD1457 {
+    +from: Position
+    +to: Position
+  }
+  class TurnCompleted #FCE4EC;line:AD1457
+  class GameEnded #FCE4EC;line:AD1457 {
+    +status: GameStatus
+    +score: Score
+  }
+  class GameDeleted #FCE4EC;line:AD1457
+  class EventBus <<subject>> #FCE4EC;line:AD1457 {
+    -listeners: CopyOnWriteArrayList<GameEventListener>
+    --
+    +register(GameEventListener)
+    +unregister(GameEventListener)
+    +publish(GameEvent)
+  }
+  interface GameEventListener <<observer>> #FCE4EC;line:AD1457 {
+    +onEvent(GameEvent)
+  }
+  class EventLog <<observer>> #FCE4EC;line:AD1457 {
+    -entries: ConcurrentHashMap<String, List<GameEvent>>
+    --
+    +onEvent(GameEvent)
+    +entries(gameId): List<GameEvent>
+  }
+}
+package "engine (domain.engine)" #FFEBEE {
+  class GameEngine #FFEBEE;line:C62828 {
+    -eventBus: EventBus
+    --
+    +begin(GameSession): GameSnapshot
+    +playTurn(session, direction): TurnResult
+    +discard(gameId)
+  }
+}
+package "adapter (domain.adapter)" #E1F5FE {
+  class HudProjector <<observer + adapter>> #E1F5FE;line:0288D1 {
+    -states: ConcurrentHashMap<String, HudState>
+    --
+    +onEvent(GameEvent)
+    +snapshot(gameId): HudSnapshot
+    -bearingToNearestExit(state): double
+  }
+  class HudSnapshot <<record>> #E1F5FE;line:0288D1 {
+    +lives: int
+    +position: Position
+    +turn: int
+    +bearingDegrees: double
+    +compass8: String
+    +gemsCollected: int
+    +levelId: String
+  }
+}
+GameStarted --|> GameEvent
+HeroMoved --|> GameEvent
+LifeLost --|> GameEvent
+GemCollected --|> GameEvent
+GemSpawned --|> GameEvent
+TeleportedThroughLoophole --|> GameEvent
+TurnCompleted --|> GameEvent
+GameEnded --|> GameEvent
+GameDeleted --|> GameEvent
+LifeLost --> LossCause
+GameEngine --> EventBus : publish(event)
+EventBus o-- GameEventListener : notifies  0..*
+EventBus ..> GameEvent : delivers
+HudProjector ..|> GameEventListener
+EventLog ..|> GameEventListener
+HudProjector ..> HudSnapshot : creates
+note right of HudProjector
+  GameStarted -> put (overwrites on restart)
+  HeroMoved / TeleportedThroughLoophole -> position = to
+  LifeLost -> lives = livesLeft, position = respawnAt
+  GemCollected -> lives, gemsCollected
+  TurnCompleted -> turn
+  GameDeleted -> states.remove(gameId)
+  ConcurrentHashMap: requests for different games
+  arrive on different threads at the same time.
+end note
+note bottom of GameEngine
+  discard(gameId) is called by GameFacade.deleteGame(id) and
+  publishes GameDeleted, so every observer cleans its own state.
+  The facade never needs to know which observers hold state.
+end note
+legend bottom
+|= Item |= Description |
+| **Subject** | GameEngine depends only on EventBus. It holds no reference to anything that knows what a heart icon is. |
+| **Observers** | HudProjector and EventLog implement GameEventListener. Adding one needs no change to the engine. |
+| **HUD** | Fed by events, never by polling the domain. Compass: straight-line bearing from the hero to the nearest exit (Euclidean), 0° = up, clockwise; compass8 = N, NE, E, SE, S, SW, W, NW. |
+endlegend
+@enduml

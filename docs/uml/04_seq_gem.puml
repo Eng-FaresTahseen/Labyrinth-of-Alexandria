@@ -1,0 +1,77 @@
+@startuml 04_seq_gem
+title 04  Sequence — Make a Move: collect a gem and spawn a new one  (Easy level)  (Required)
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam roundcorner 8
+skinparam ArrowColor #455A64
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #F9A825
+autonumber "00"
+hide footbox
+box "Angular client (MVC)" #E3F2FD
+  participant ":GameBoardComponent\n<<view>>" as brd
+  participant ":GameApiService\n<<controller>>" as api
+  participant ":HudComponent\n<<view>>" as hv
+end box
+box "Presentation (api)" #FFF1DE
+  participant ":GameController" as ctl
+  participant ":DtoMapper" as map
+end box
+box "Service (facade)" #E6F4EA
+  participant ":GameFacade" as fac
+end box
+box "Domain" #F3E5F5
+  participant "GameRegistry\n<<singleton>>" as reg
+  participant ":GameEngine" as eng
+  participant ":RandomWalkStrategy\n<<strategy>>" as str
+  participant ":GemSpawner" as sp
+  participant ":InhabitantFactory\n<<factory>>" as fct
+  participant ":EventBus\n<<subject>>" as bus
+  participant ":HudProjector\n<<observer>>" as hud
+end box
+brd -> api : move(DOWN)
+api -> ctl : POST /api/games/{id}/moves {"direction": "DOWN"}
+ctl -> fac : move(id, DOWN)
+fac -> reg : find(id)
+reg --> fac : GameSession
+fac -> eng : playTurn(session, DOWN)
+group 1 · Hero steps onto a gem
+eng -> eng : validate ; hero.moveTo(target) ; session.nextTurn()
+eng -> bus : publish(HeroMoved)
+bus -> hud : onEvent(HeroMoved)
+eng -> eng : CellEffectResolver.apply(session, target)\n-> no enemy here, FLOOR with a gem
+eng -> eng : hero.gainLife() «min(lives + 1, MAX_LIVES = 5)» ;\nsession.collectGem(gem) «removes it, gemsCollected++»
+eng -> bus : publish(GemCollected(lives, gemsCollected))
+bus -> hud : onEvent(GemCollected)
+note over hud : lives +1 (never above 5), gems collected +1
+end
+group 2 · Enemies move
+loop for each enemy
+eng -> str : nextPosition(from, MovementContext)
+str --> eng : Position
+note over str : Uniform random choice among legal neighbours,\ndrawn from the session's seeded RandomSource.
+eng -> eng : enemy.moveTo(position)
+end
+eng -> eng : collision re-check -> no contact
+end
+group 3 · The world may spawn a gem
+eng -> sp : maybeSpawn(session)
+sp -> sp : random.nextDouble() < p and gems < G ?\npick a free FLOOR cell (no hero, enemy or gem)
+sp -> fct : createGem(position)
+fct --> sp : Gem
+sp --> eng : Optional<Gem>
+eng -> eng : session.addGem(gem)
+eng -> bus : publish(GemSpawned(at))
+bus -> hud : onEvent(GemSpawned)
+end
+eng -> bus : publish(TurnCompleted)
+bus -> hud : onEvent(TurnCompleted)
+eng --> fac : TurnResult(snapshot, events)
+fac --> ctl : TurnResult
+ctl -> map : toDto(TurnResult)
+map --> ctl : TurnResultDto
+ctl --> api : 200 OK  TurnResultDto
+api --> brd : new GameState -> redraw board
+api --> hv : events[] -> lives +1, gems +1
+note across : Determinism: no Math.random() anywhere. Both the enemy strategy and the GemSpawner draw from the session's seeded RandomSource, so a seed replays identically. Time comes from the injected Clock.
+@enduml

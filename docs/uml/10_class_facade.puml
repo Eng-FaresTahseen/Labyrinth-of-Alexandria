@@ -1,0 +1,130 @@
+@startuml 10_class_facade
+title 10  Class Diagram 6/6 — Facade, Engine, Singleton Registry and Wiring  (Recommended)
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam roundcorner 8
+skinparam ArrowColor #455A64
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #F9A825
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+set separator none
+package "config" #ECEFF1 {
+  class AppConfig <<Configuration>> #ECEFF1;line:607D8B {
+    +clock(): Clock
+    +gameRegistry(): GameRegistry
+    +mazeCatalogue(): MazeCatalogue
+    +eventBus(): EventBus
+    +gameEngine(): GameEngine
+    +gameFacade(): GameFacade
+  }
+}
+package "facade" #E6F4EA {
+  class GameFacade <<Facade>> #E6F4EA;line:2E7D32 {
+    -repository: GameRepository
+    -catalogue: MazeCatalogue
+    -inhabitants: InhabitantFactory
+    -strategies: StrategyRegistry
+    -engine: GameEngine
+    -hud: HudProjector
+    -clock: Clock
+    --
+    +listMazes(): List<MazeInfo>
+    +listLevels(): List<LevelDescriptor>
+    +startGame(StartGameCommand): GameSnapshot
+    +getGame(id): GameSnapshot
+    +move(id, Direction): TurnResult
+    +getHud(id): HudSnapshot
+    +restart(id): GameSnapshot
+    +deleteGame(id)
+  }
+  class StartGameCommand <<record>> #E6F4EA;line:2E7D32 {
+    +playerName: String
+    +mazeId: String
+    +levelId: String
+    +seed: Long [0..1]
+  }
+}
+package "engine" #FFEBEE {
+  class GameEngine #FFEBEE;line:C62828 {
+    -eventBus: EventBus
+    -cellEffects: CellEffectResolver
+    -gemSpawner: GemSpawner
+    -clock: Clock
+    --
+    +begin(GameSession): GameSnapshot
+    +playTurn(GameSession, Direction): TurnResult
+    +discard(gameId)
+  }
+  class CellEffectResolver #FFEBEE;line:C62828 {
+    +apply(GameSession, Position): List<GameEvent>
+  }
+  class GemSpawner #FFEBEE;line:C62828 {
+    -inhabitants: InhabitantFactory
+    --
+    +maybeSpawn(GameSession): Optional<Gem>
+  }
+  class TurnResult <<record>> #FFEBEE;line:C62828 {
+    +snapshot: GameSnapshot
+    +events: List<GameEvent>
+  }
+}
+package "repository" #ECEFF1 {
+  interface GameRepository #ECEFF1;line:607D8B {
+    +save(GameSession)
+    +find(id): Optional<GameSession>
+    +remove(id)
+  }
+  class GameRegistry <<Singleton>> #ECEFF1;line:607D8B {
+    -sessions: ConcurrentHashMap<String, GameSession>
+    -catalogue: MazeCatalogue
+    --
+    -GameRegistry()
+    {static} +getInstance(): GameRegistry
+    +mazeCatalogue(): MazeCatalogue
+  }
+  class "GameRegistry.Holder" as Holder <<static nested>> #ECEFF1;line:607D8B {
+    {static} ~INSTANCE: GameRegistry
+  }
+}
+class GameSessionBuilder #E0F2F1;line:00796B
+class HudProjector #E1F5FE;line:0288D1
+class EventBus #FCE4EC;line:AD1457
+class StrategyRegistry #FFFBE6;line:F9A825
+class MazeCatalogue #E0F2F1;line:00796B
+class InhabitantFactory #E0F2F1;line:00796B
+class GameSession #F3E5F5;line:7B1FA2
+AppConfig ..> GameFacade : wires
+AppConfig ..> GameRegistry : getInstance()
+GameFacade ..> GameSessionBuilder : new per request
+GameFacade --> HudProjector : snapshot(gameId)
+GameFacade --> GameEngine : begin / playTurn / discard
+GameFacade --> GameRepository : find / save / remove
+GameFacade --> StrategyRegistry : levels()
+GameFacade --> MazeCatalogue : list()
+GameFacade ..> StartGameCommand
+GameEngine --> EventBus : publish
+GameEngine --> CellEffectResolver
+GameEngine --> GemSpawner
+GemSpawner --> InhabitantFactory : createGem(pos)
+GameEngine ..> TurnResult : returns
+GameRegistry ..|> GameRepository
+GameRegistry +-- Holder
+GameRegistry o-- MazeCatalogue
+GameRepository ..> GameSession : stores
+note right of GameFacade
+  restart(id): old = find(id);
+  fresh = new builder.restartOf(old)  (same id, playerName, seed);
+  save(fresh) overwrites; engine.begin(fresh) -> GameStarted
+  resets the HUD. Allowed in any status.
+  deleteGame(id): remove(id); engine.discard(id) -> GameDeleted.
+end note
+legend bottom
+|= Item |= Description |
+| **Facade** | The REST controllers see one small object; it hides the engine, maze, strategies, spawner and event bus. |
+| **Singleton** | GameRegistry: private constructor, initialization-on-demand holder (JVM class loading makes it lazy and thread-safe), ConcurrentHashMap. AppConfig's @Bean returns GameRegistry.getInstance(), so Spring's singleton scope and the GoF Singleton refer to the same object. |
+| **Stateless engine** | GameEngine keeps no per-game state (the strategy lives in GameSession), so one engine bean serves every game safely. |
+| **Layering** | api -> facade -> domain. No domain class imports org.springframework.web; the engine is playable and testable with no server running. |
+endlegend
+@enduml

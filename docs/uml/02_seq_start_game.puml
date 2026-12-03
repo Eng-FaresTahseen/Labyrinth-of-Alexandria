@@ -1,0 +1,64 @@
+@startuml 02_seq_start_game
+title 02  Sequence — Start a Game (POST /api/games)  (Required)
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam roundcorner 8
+skinparam ArrowColor #455A64
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #F9A825
+autonumber "00"
+hide footbox
+box "Angular client (MVC)" #E3F2FD
+  participant ":StartScreenComponent\n<<view>>" as ss
+  participant ":GameApiService\n<<controller>>" as api
+end box
+box "Presentation (api)" #FFF1DE
+  participant ":GameController" as ctl
+  participant ":DtoMapper" as map
+end box
+box "Service (facade)" #E6F4EA
+  participant ":GameFacade" as fac
+end box
+box "Domain" #F3E5F5
+  participant ":GameSessionBuilder\n<<builder>>" as bld
+  participant ":StrategyRegistry" as sreg
+  participant ":MazeCatalogue" as cat
+  participant ":InhabitantFactory" as fct
+  participant "GameRegistry\n<<singleton>>" as reg
+  participant ":GameEngine" as eng
+  participant ":EventBus\n<<subject>>" as bus
+  participant ":HudProjector\n<<observer>>" as hud
+end box
+ss -> api : startGame(playerName, mazeId, levelId, seed?)
+api -> ctl : POST /api/games {playerName, mazeId, levelId, seed?}
+ctl -> map : toCommand(StartGameRequest)
+map --> ctl : StartGameCommand
+ctl -> fac : startGame(StartGameCommand)
+fac -> bld : new GameSessionBuilder(catalogue, inhabitants, strategies, clock)
+note right of fac : A fresh builder per request: it holds per-request state,\nso it is never a shared singleton bean.
+fac -> bld : playerName(..).forMaze(mazeId).level(levelId).seed(seed).build()
+bld -> sreg : forLevel(levelId)
+sreg --> bld : EnemyMovementStrategy (+ LevelDescriptor)
+note over sreg : Unknown levelId -> UnknownLevelException (400).\nResolved ONCE here and stored in the session.
+bld -> cat : load(mazeId)
+cat --> bld : Maze (fresh copy of the template)
+note over cat : Unknown mazeId -> UnknownMazeException (404).\nTemplates were validated at start-up by MazeValidator.
+bld -> bld : if seed == null: seed = clock.millis() ; random = new SeededRandomSource(seed)
+bld -> fct : createEnemies(maze, levelDescriptor, random)
+fct --> bld : List<Enemy> (on free FLOOR cells)
+bld --> fac : GameSession (hero on ENTRANCE, START_LIVES = 3, turn 0,\nstrategy, startedAt = clock.instant())
+note over fac : Every failure above happens before save(): no orphan session.
+fac -> reg : save(session)
+fac -> eng : begin(session)
+eng -> bus : publish(GameStarted)
+bus -> hud : onEvent(GameStarted)
+note over hud : HUD state for this gameId is created\n(or overwritten on restart) from the event alone.
+eng --> fac : GameSnapshot
+fac --> ctl : GameSnapshot
+ctl -> map : toDto(GameSnapshot)
+map --> ctl : GameStateDto
+ctl --> api : 201 Created, Location: /api/games/{gameId}, GameStateDto
+api --> ss : GameState (typed model)
+ss -> ss : render maze + HUD
+note across : Errors are mapped by ApiExceptionHandler to a structured ErrorDto, never a stack trace: unknown mazeId -> 404 · unknown levelId / invalid request -> 400.
+@enduml
