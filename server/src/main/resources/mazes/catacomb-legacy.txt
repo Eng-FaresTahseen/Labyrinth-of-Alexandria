@@ -1,0 +1,10 @@
+; id: catacomb-legacy
+; legend: # WALL  . FLOOR  S ENTRANCE  E EXIT  O WELL  A-Z loophole pair (each letter exactly twice)
+##########
+#S..#....#
+#.#.#.##.#
+#.#...#A.#
+#.###.#..#
+#A..O....#
+#.##.###E#
+##########
