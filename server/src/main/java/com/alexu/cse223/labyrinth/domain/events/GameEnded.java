@@ -3,26 +3,38 @@ package com.alexu.cse223.labyrinth.domain.events;
 import com.alexu.cse223.labyrinth.domain.model.GameStatus;
 import com.alexu.cse223.labyrinth.domain.model.Score;
 
+import java.util.Objects;
+
 /**
- * Domain event. Fields: status: GameStatus, score: Score.
+ * Published once when the game ends in WON or LOST.
  *
  * <p>Owner: Role 1 (Model + Events) · UML: diagram 08</p>
  */
 public class GameEnded extends GameEvent {
-    // TODO fields + constructor: status: GameStatus, score: Score
 
-    // ---- SIGNATURES (stub): added by the Leader so the project compiles. Replace every body. ----
+    private final GameStatus status;
+    private final Score score;
+
+    /**
+     * @param gameId the game
+     * @param turn   the turn counter
+     * @param status WON or LOST; must not be null
+     * @param score  the final score; must not be null
+     * @throws NullPointerException if {@code status} or {@code score} is null
+     */
     public GameEnded(String gameId, int turn, GameStatus status, Score score) {
         super(gameId, turn);
-        throw new UnsupportedOperationException("TODO");
+        this.status = Objects.requireNonNull(status, "status");
+        this.score = Objects.requireNonNull(score, "score");
     }
 
+    /** @return WON or LOST */
     public GameStatus status() {
-        throw new UnsupportedOperationException("TODO");
+        return status;
     }
 
+    /** @return the final score */
     public Score score() {
-        throw new UnsupportedOperationException("TODO");
+        return score;
     }
-
 }
