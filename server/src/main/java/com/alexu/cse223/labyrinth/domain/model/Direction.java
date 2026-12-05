@@ -3,6 +3,7 @@ package com.alexu.cse223.labyrinth.domain.model;
 /**
  * The four directions the hero can move in; dx()/dy() give the step.
  *
+ * <p>Owner: Role 1 (Model + Events) · UML: diagram 05</p>
  */
 public enum Direction {
 	UP(0, -1), DOWN(0, 1), LEFT(-1, 0), RIGHT(1, 0);
