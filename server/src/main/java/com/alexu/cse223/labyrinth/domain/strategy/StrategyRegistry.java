@@ -1,5 +1,9 @@
 package com.alexu.cse223.labyrinth.domain.strategy;
 
+import java.util.List;
+import com.alexu.cse223.labyrinth.domain.model.EnemyMovementStrategy;
+import com.alexu.cse223.labyrinth.domain.model.LevelDescriptor;
+
 /**
  * Maps levelId to its strategy. Built from a List<EnemyMovementStrategy> (Spring injects every @Component).
  *
@@ -10,4 +14,18 @@ public class StrategyRegistry {
     //   StrategyRegistry(List<EnemyMovementStrategy>)
     //   EnemyMovementStrategy forLevel(String levelId)  -> UnknownLevelException
     //   List<LevelDescriptor> levels()
+
+    // ---- SIGNATURES (stub): added by the Leader so the project compiles. Replace every body. ----
+    public StrategyRegistry(List<EnemyMovementStrategy> strategies) {
+        throw new UnsupportedOperationException("TODO");
+    }
+
+    public EnemyMovementStrategy forLevel(String levelId) {
+        throw new UnsupportedOperationException("TODO");
+    }
+
+    public List<LevelDescriptor> levels() {
+        throw new UnsupportedOperationException("TODO");
+    }
+
 }

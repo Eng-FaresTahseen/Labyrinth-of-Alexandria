@@ -7,4 +7,11 @@ package com.alexu.cse223.labyrinth.domain.events;
  */
 public class TurnCompleted extends GameEvent {
     // TODO fields + constructor: (no extra fields)
+
+    // ---- SIGNATURES (stub): added by the Leader so the project compiles. Replace every body. ----
+    public TurnCompleted(String gameId, int turn) {
+        super(gameId, turn);
+        throw new UnsupportedOperationException("TODO");
+    }
+
 }

@@ -13,4 +13,14 @@ public class GameSession {
     //   Optional<Enemy> enemyAt(Position), Optional<Gem> gemAt(Position), Set<Position> enemyPositions()
     //   addGem(Gem), collectGem(Gem)  (removes it, gemsCollected++)
     //   finish(GameStatus, Instant now), Optional<Score> score(), GameSnapshot snapshot()
+
+    // ---- SIGNATURES (stub): added by the Leader so the project compiles. Replace every body. ----
+    public String id() {
+        throw new UnsupportedOperationException("TODO");
+    }
+
+    public GameSnapshot snapshot() {
+        throw new UnsupportedOperationException("TODO");
+    }
+
 }
