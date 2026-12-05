@@ -1,0 +1,15 @@
+package com.alexu.cse223.labyrinth.domain.model;
+
+/**
+ * Strategy interface for enemy movement. Lives in model so GameSession can hold it (D17).
+ *
+ * <p>Owner: Role 1 (Model + Events) · UML: diagram 06</p>
+ */
+public interface EnemyMovementStrategy {
+
+    /** @return id, display name and enemy count of the level this strategy implements */
+    LevelDescriptor levelDescriptor();
+
+    /** @return the next cell for the enemy at {@code from}; {@code from} itself if no legal move */
+    Position nextPosition(Position from, MovementContext ctx);
+}

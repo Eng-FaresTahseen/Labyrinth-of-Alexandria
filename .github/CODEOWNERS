@@ -1,0 +1,13 @@
+# Replace each @username with the member's real GitHub username, then uncomment.
+# Every PR that touches these paths automatically requests a review from the owner.
+# /server/src/**/domain/model/       @mohamed-saber-username
+# /server/src/**/domain/events/      @mohamed-saber-username
+# /server/src/**/domain/engine/      @mohamed-hamed-username
+# /server/src/**/domain/strategy/    @abdelrahman-username
+# /server/src/**/domain/creation/    @youssef-username
+# /server/src/**/domain/repository/  @youssef-username
+# /server/src/main/resources/mazes/  @youssef-username
+# /server/src/**/api/                @fares-username
+# /server/src/**/facade/             @fares-username
+# /server/src/**/config/             @fares-username
+# /docs/                             @fares-username
