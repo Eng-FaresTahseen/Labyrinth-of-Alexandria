@@ -37,6 +37,15 @@ public class GameSessionBuilder {
     private double gemProbability = DEFAULT_GEM_PROBABILITY;
     private int maxGems = DEFAULT_MAX_GEMS;
 
+    /**
+     * Creates a per-request builder with its required creation dependencies.
+     *
+     * @param catalogue supplies independent maze instances
+     * @param inhabitants creates the session's enemies
+     * @param strategies resolves the requested level
+     * @param clock supplies seed fallback and session start time
+     * @throws NullPointerException if any dependency is null
+     */
     public GameSessionBuilder(
             MazeCatalogue catalogue,
             InhabitantFactory inhabitants,
@@ -48,26 +57,65 @@ public class GameSessionBuilder {
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }
 
+    /**
+     * Sets the player's display name.
+     *
+     * @param playerName non-blank player name
+     * @return this builder
+     * @throws NullPointerException if {@code playerName} is null
+     * @throws IllegalArgumentException if {@code playerName} is blank
+     */
     public GameSessionBuilder playerName(String playerName) {
         this.playerName = requireText(playerName, "player name");
         return this;
     }
 
+    /**
+     * Selects the maze for the game.
+     *
+     * @param mazeId non-blank id of a maze in the catalogue
+     * @return this builder
+     * @throws NullPointerException if {@code mazeId} is null
+     * @throws IllegalArgumentException if {@code mazeId} is blank
+     */
     public GameSessionBuilder forMaze(String mazeId) {
         this.mazeId = requireText(mazeId, "maze id");
         return this;
     }
 
+    /**
+     * Selects the enemy strategy level for the game.
+     *
+     * @param levelId non-blank level id
+     * @return this builder
+     * @throws NullPointerException if {@code levelId} is null
+     * @throws IllegalArgumentException if {@code levelId} is blank
+     */
     public GameSessionBuilder level(String levelId) {
         this.levelId = requireText(levelId, "level id");
         return this;
     }
 
+    /**
+     * Sets the seed used to initialize the session's random source.
+     *
+     * @param seed deterministic seed for this game
+     * @return this builder
+     */
     public GameSessionBuilder seed(long seed) {
         this.seed = seed;
         return this;
     }
 
+    /**
+     * Sets the gem spawn probability and maximum number of gems.
+     *
+     * @param probability spawn probability in the inclusive range [0, 1]
+     * @param maxGems maximum number of gems present at once
+     * @return this builder
+     * @throws IllegalArgumentException if probability is not finite or outside [0, 1],
+     *         or if {@code maxGems} is negative
+     */
     public GameSessionBuilder gemRate(double probability, int maxGems) {
         if (!Double.isFinite(probability) || probability < 0 || probability > 1) {
             throw new IllegalArgumentException("Gem probability must be between 0 and 1");
@@ -80,6 +128,15 @@ public class GameSessionBuilder {
         return this;
     }
 
+    /**
+     * Builds a new game session from the configured player, maze, and level.
+     * If no seed was supplied, the clock's current millisecond value is used.
+     *
+     * @return the newly initialized session
+     * @throws IllegalStateException if player name, maze id, or level id was not configured
+     * @throws com.alexu.cse223.labyrinth.domain.model.UnknownLevelException if the level is unknown
+     * @throws com.alexu.cse223.labyrinth.domain.model.UnknownMazeException if the maze is unknown
+     */
     public GameSession build() {
         String configuredPlayerName = requireConfigured(playerName, "player name");
         String configuredMazeId = requireConfigured(mazeId, "maze id");
@@ -95,6 +152,13 @@ public class GameSessionBuilder {
                 UUID.randomUUID().toString(), configuredPlayerName, config, maze, strategy);
     }
 
+    /**
+     * Builds a fresh session replaying the previous session's identity and configuration.
+     *
+     * @param previous session to restart
+     * @return a fresh session with the same id, player name, and configuration
+     * @throws NullPointerException if {@code previous} or its configuration is null
+     */
     public GameSession restartOf(GameSession previous) {
         Objects.requireNonNull(previous, "previous game session must not be null");
         SessionConfig config = Objects.requireNonNull(previous.config(), "previous session config must not be null");

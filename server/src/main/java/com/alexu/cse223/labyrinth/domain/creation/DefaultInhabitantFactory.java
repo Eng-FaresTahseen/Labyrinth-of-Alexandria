@@ -10,6 +10,7 @@ import com.alexu.cse223.labyrinth.domain.model.LevelDescriptor;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 import com.alexu.cse223.labyrinth.domain.model.RandomSource;
+
 /**
  * Default implementation of InhabitantFactory.
  *
@@ -17,6 +18,7 @@ import com.alexu.cse223.labyrinth.domain.model.RandomSource;
  */
 public class DefaultInhabitantFactory implements InhabitantFactory {
 
+    /** {@inheritDoc} */
     @Override
     public List<Enemy> createEnemies(Maze maze, LevelDescriptor level, RandomSource random) {
         Objects.requireNonNull(maze, "maze must not be null");
@@ -44,6 +46,7 @@ public class DefaultInhabitantFactory implements InhabitantFactory {
         return List.copyOf(enemies);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Gem createGem(Position position) {
         return new Gem(Objects.requireNonNull(position, "position must not be null"));

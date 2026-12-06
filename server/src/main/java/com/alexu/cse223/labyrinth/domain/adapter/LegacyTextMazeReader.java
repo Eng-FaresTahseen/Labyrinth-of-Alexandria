@@ -18,6 +18,15 @@ import com.alexu.cse223.labyrinth.domain.model.InvalidMazeException;
  */
 public class LegacyTextMazeReader {
 
+    /**
+     * Reads a legacy maze resource into a raw character grid, omitting lines that start with
+     * {@code ;}.
+     *
+     * @param resource absolute classpath resource name
+     * @return the resource's rows as a two-dimensional character array
+     * @throws NullPointerException if {@code resource} is null
+     * @throws InvalidMazeException if the resource is missing, unreadable, or contains no rows
+     */
     public char[][] readGrid(String resource) {
         Objects.requireNonNull(resource, "resource must not be null");
         InputStream resourceStream = LegacyTextMazeReader.class.getResourceAsStream(resource);

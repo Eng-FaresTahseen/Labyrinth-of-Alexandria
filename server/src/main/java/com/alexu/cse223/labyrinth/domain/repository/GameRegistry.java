@@ -13,7 +13,8 @@ import com.alexu.cse223.labyrinth.domain.creation.MazeCatalogue;
 import com.alexu.cse223.labyrinth.domain.model.GameSession;
 
 /**
- * GoF Singleton: private constructor, static nested Holder, ConcurrentHashMap. Also holds the MazeCatalogue.
+ * GoF Singleton: private constructor, static nested Holder, ConcurrentHashMap. Also holds the
+ * MazeCatalogue.
  *
  * <p>Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 10</p>
  */
@@ -33,10 +34,16 @@ public class GameRegistry implements GameRepository {
                         new LegacyTextMazeReader(), "/mazes/catacomb-legacy.txt")));
     }
 
+    /**
+     * Returns the application's single in-memory game registry.
+     *
+     * @return the shared registry instance
+     */
     public static GameRegistry getInstance() {
         return Holder.INSTANCE;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void save(GameSession session) {
         Objects.requireNonNull(session, "game session must not be null");
@@ -44,18 +51,25 @@ public class GameRegistry implements GameRepository {
         sessions.put(id, session);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Optional<GameSession> find(String id) {
         Objects.requireNonNull(id, "game id must not be null");
         return Optional.ofNullable(sessions.get(id));
     }
 
+    /** {@inheritDoc} */
     @Override
     public void remove(String id) {
         Objects.requireNonNull(id, "game id must not be null");
         sessions.remove(id);
     }
 
+    /**
+     * Returns the maze catalogue initialized with the application's maze sources.
+     *
+     * @return the shared maze catalogue
+     */
     public MazeCatalogue mazeCatalogue() {
         return catalogue;
     }
