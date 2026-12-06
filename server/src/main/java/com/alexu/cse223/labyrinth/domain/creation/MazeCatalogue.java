@@ -1,8 +1,15 @@
 package com.alexu.cse223.labyrinth.domain.creation;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.MazeInfo;
+import com.alexu.cse223.labyrinth.domain.model.UnknownMazeException;
 
 /**
  * Loads every MazeSource once at start-up; load(id) returns a copy (Prototype).
@@ -10,22 +17,38 @@ import com.alexu.cse223.labyrinth.domain.model.MazeInfo;
  * <p>Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07</p>
  */
 public class MazeCatalogue {
-    // TODO public API (see the diagram):
-    //   MazeCatalogue(List<MazeSource>)
-    //   Maze load(String mazeId)  -> UnknownMazeException
-    //   List<MazeInfo> list()
+    private final Map<String, Maze> templates;
 
-    // ---- SIGNATURES (stub): added by the Leader so the project compiles. Replace every body. ----
     public MazeCatalogue(List<MazeSource> sources) {
-        throw new UnsupportedOperationException("TODO");
+        Objects.requireNonNull(sources, "maze sources must not be null");
+
+        Map<String, Maze> loadedTemplates = new LinkedHashMap<>();
+        for (MazeSource source : sources) {
+            Objects.requireNonNull(source, "maze source must not be null");
+            String id = Objects.requireNonNull(source.id(), "maze source id must not be null");
+            if (loadedTemplates.containsKey(id)) {
+                throw new IllegalArgumentException("Duplicate maze id: " + id);
+            }
+            Maze maze = Objects.requireNonNull(source.load(), "maze source returned null: " + id);
+            loadedTemplates.put(id, maze);
+        }
+        templates = Collections.unmodifiableMap(loadedTemplates);
     }
 
     public Maze load(String mazeId) {
-        throw new UnsupportedOperationException("TODO");
+        Maze template = templates.get(mazeId);
+        if (template == null) {
+            throw new UnknownMazeException("Unknown maze: " + mazeId);
+        }
+        return template.copy();
     }
 
     public List<MazeInfo> list() {
-        throw new UnsupportedOperationException("TODO");
+        List<MazeInfo> mazeInfos = new ArrayList<>(templates.size());
+        for (Map.Entry<String, Maze> entry : templates.entrySet()) {
+            Maze maze = entry.getValue();
+            mazeInfos.add(new MazeInfo(entry.getKey(), maze.name(), maze.width(), maze.height()));
+        }
+        return List.copyOf(mazeInfos);
     }
-
 }
