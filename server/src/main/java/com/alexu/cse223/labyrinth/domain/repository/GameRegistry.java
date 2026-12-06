@@ -1,9 +1,16 @@
 package com.alexu.cse223.labyrinth.domain.repository;
 
-import com.alexu.cse223.labyrinth.domain.creation.MazeCatalogue;
-
-import com.alexu.cse223.labyrinth.domain.model.GameSession;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+
+import com.alexu.cse223.labyrinth.domain.adapter.JsonMazeSource;
+import com.alexu.cse223.labyrinth.domain.adapter.LegacyTextMazeAdapter;
+import com.alexu.cse223.labyrinth.domain.adapter.LegacyTextMazeReader;
+import com.alexu.cse223.labyrinth.domain.creation.MazeCatalogue;
+import com.alexu.cse223.labyrinth.domain.model.GameSession;
 
 /**
  * GoF Singleton: private constructor, static nested Holder, ConcurrentHashMap. Also holds the MazeCatalogue.
@@ -11,36 +18,45 @@ import java.util.Optional;
  * <p>Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 10</p>
  */
 public class GameRegistry implements GameRepository {
+    private final ConcurrentMap<String, GameSession> sessions = new ConcurrentHashMap<>();
+    private final MazeCatalogue catalogue;
 
-    // TODO: private constructor, private static class Holder, public static GameRegistry getInstance(),
-    //       MazeCatalogue mazeCatalogue()  (see diagram 10 and pattern-table.md)
+    private static class Holder {
+        private static final GameRegistry INSTANCE = new GameRegistry();
+    }
+
+    private GameRegistry() {
+        catalogue = new MazeCatalogue(List.of(
+                new JsonMazeSource("/mazes/upper-gallery.json"),
+                new JsonMazeSource("/mazes/burial-chambers.json"),
+                new LegacyTextMazeAdapter(
+                        new LegacyTextMazeReader(), "/mazes/catacomb-legacy.txt")));
+    }
+
+    public static GameRegistry getInstance() {
+        return Holder.INSTANCE;
+    }
 
     @Override
     public void save(GameSession session) {
-        throw new UnsupportedOperationException("TODO");
+        Objects.requireNonNull(session, "game session must not be null");
+        String id = Objects.requireNonNull(session.id(), "game session id must not be null");
+        sessions.put(id, session);
     }
 
     @Override
     public Optional<GameSession> find(String id) {
-        throw new UnsupportedOperationException("TODO");
+        Objects.requireNonNull(id, "game id must not be null");
+        return Optional.ofNullable(sessions.get(id));
     }
 
     @Override
     public void remove(String id) {
-        throw new UnsupportedOperationException("TODO");
-    }
-
-    // ---- SIGNATURES (stub): added by the Leader so the project compiles. Replace every body. ----
-    private GameRegistry() {
-        // TODO build the MazeCatalogue from the shipped sources
-    }
-
-    public static GameRegistry getInstance() {
-        throw new UnsupportedOperationException("TODO");
+        Objects.requireNonNull(id, "game id must not be null");
+        sessions.remove(id);
     }
 
     public MazeCatalogue mazeCatalogue() {
-        throw new UnsupportedOperationException("TODO");
+        return catalogue;
     }
-
 }
