@@ -233,4 +233,87 @@ class GameSessionTest {
         assertThrows(NullPointerException.class, () -> new GameSession(null, "P", session.config(), maze,
                 new Hero(maze.entrance()), List.of(), session.strategy(), new SeededRandomSource(1L), START));
     }
+    
+    @Test
+    void id_returnsTheGivenId() {
+        assertEquals("g1", session.id());
+    }
+
+    @Test
+    void playerName_returnsTheGivenName() {
+        assertEquals("Youssef", session.playerName());
+    }
+
+    @Test
+    void maze_returnsTheSameMazeObject() {
+        Maze own = maze();
+        GameSession s = new GameSession("g3", "P", session.config(), own, new Hero(own.entrance()),
+                List.of(enemy), session.strategy(), new SeededRandomSource(1L), START);
+        assertSame(own, s.maze());
+        assertEquals("test", s.maze().id());
+    }
+
+    @Test
+    void hero_returnsTheLiveHero_soChangesAreVisible() {
+        assertSame(hero, session.hero());
+        hero.loseLife();
+        assertEquals(Hero.START_LIVES - 1, session.hero().lives());
+    }
+
+    @Test
+    void enemies_returnsEnemiesInGivenOrder() {
+        Maze m = maze();
+        Enemy second = new Enemy(1, new Position(2, 2));
+        GameSession two = new GameSession("g2", "P", session.config(), m, new Hero(m.entrance()),
+                List.of(enemy, second), session.strategy(), new SeededRandomSource(1L), START);
+        assertEquals(List.of(enemy, second), two.enemies());
+        assertSame(enemy, two.enemies().get(0));
+    }
+
+    @Test
+    void enemies_isUnmodifiable() {
+        assertThrows(UnsupportedOperationException.class,
+                () -> session.enemies().add(new Enemy(9, new Position(2, 2))));
+        assertThrows(UnsupportedOperationException.class, () -> session.enemies().remove(0));
+    }
+
+    @Test
+    void enemies_isACopy_laterChangesToTheInputListDoNotAffectTheSession() {
+        Maze m = maze();
+        List<Enemy> input = new java.util.ArrayList<>(List.of(enemy));
+        GameSession s = new GameSession("g4", "P", session.config(), m, new Hero(m.entrance()),
+                input, session.strategy(), new SeededRandomSource(1L), START);
+        input.add(new Enemy(5, new Position(2, 2)));
+        assertEquals(1, s.enemies().size());
+    }
+
+    @Test
+    void random_returnsTheGivenRandomSource() {
+        Maze m = maze();
+        RandomSource given = new SeededRandomSource(7L);
+        GameSession s = new GameSession("g5", "P", session.config(), m, new Hero(m.entrance()),
+                List.of(enemy), session.strategy(), given, START);
+        assertSame(given, s.random());
+    }
+
+    @Test
+    void startedAt_returnsTheGivenInstant() {
+        assertEquals(START, session.startedAt());
+    }
+    
+    @Test
+    void strategy_returnsTheGivenStrategy_andDescribesItsLevel() {
+        LevelDescriptor level = session.strategy().levelDescriptor();
+        assertEquals("stay", level.id());
+        assertEquals("Stay", level.displayName());
+        assertEquals(1, level.enemyCount());
+    }
+
+    @Test
+    void strategy_nextPosition_keepsTheEnemyInPlace() {
+        Position from = new Position(4, 1);
+        MovementContext ctx = new MovementContext(session.maze(), hero.position(),
+                Set.of(), session.random());
+        assertEquals(from, session.strategy().nextPosition(from, ctx));
+    }
 }
