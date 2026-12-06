@@ -9,8 +9,19 @@ import com.alexu.cse223.labyrinth.domain.model.Maze;
  */
 public interface MazeSource {
 
+    /**
+     * Returns the stable id used to register and retrieve the source's maze.
+     *
+     * @return the maze id
+     */
     String id();
 
-    /** @throws com.alexu.cse223.labyrinth.domain.model.InvalidMazeException if the file breaks a maze rule */
+    /**
+     * Loads and validates the maze represented by this source.
+     *
+     * @return the loaded maze
+     * @throws com.alexu.cse223.labyrinth.domain.model.InvalidMazeException if the resource is
+     *         unreadable or the maze breaks a maze rule
+     */
     Maze load();
 }

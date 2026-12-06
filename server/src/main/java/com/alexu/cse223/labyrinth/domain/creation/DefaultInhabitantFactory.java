@@ -1,12 +1,15 @@
 package com.alexu.cse223.labyrinth.domain.creation;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
 import com.alexu.cse223.labyrinth.domain.model.Enemy;
 import com.alexu.cse223.labyrinth.domain.model.Gem;
 import com.alexu.cse223.labyrinth.domain.model.LevelDescriptor;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 import com.alexu.cse223.labyrinth.domain.model.RandomSource;
-import java.util.List;
 
 /**
  * Default implementation of InhabitantFactory.
@@ -15,13 +18,37 @@ import java.util.List;
  */
 public class DefaultInhabitantFactory implements InhabitantFactory {
 
+    /** {@inheritDoc} */
     @Override
     public List<Enemy> createEnemies(Maze maze, LevelDescriptor level, RandomSource random) {
-        throw new UnsupportedOperationException("TODO");
+        Objects.requireNonNull(maze, "maze must not be null");
+        Objects.requireNonNull(level, "level must not be null");
+        Objects.requireNonNull(random, "random source must not be null");
+
+        int enemyCount = level.enemyCount();
+        if (enemyCount < 2) {
+            throw new IllegalArgumentException("A level must have at least two enemies");
+        }
+
+        List<Position> availablePositions = new ArrayList<>(maze.freeFloorCells());
+        if (enemyCount > availablePositions.size()) {
+            throw new IllegalArgumentException(
+                    "Level requires " + enemyCount + " enemies, but the maze has only "
+                            + availablePositions.size() + " free FLOOR cells");
+        }
+
+        List<Enemy> enemies = new ArrayList<>(enemyCount);
+        for (int id = 0; id < enemyCount; id++) {
+            int positionIndex = random.nextInt(availablePositions.size());
+            Position position = availablePositions.remove(positionIndex);
+            enemies.add(new Enemy(id, position));
+        }
+        return List.copyOf(enemies);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Gem createGem(Position position) {
-        throw new UnsupportedOperationException("TODO");
+        return new Gem(Objects.requireNonNull(position, "position must not be null"));
     }
 }

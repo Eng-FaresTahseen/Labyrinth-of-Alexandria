@@ -15,8 +15,25 @@ import java.util.List;
  */
 public interface InhabitantFactory {
 
-    /** Places level.enemyCount() enemies on distinct random free FLOOR cells. */
+    /**
+     * Creates the enemies for a level on distinct free FLOOR cells.
+     *
+     * @param maze maze whose free FLOOR cells are used
+     * @param level descriptor providing the required enemy count
+     * @param random injected source of randomness
+     * @return the created enemies
+     * @throws NullPointerException if any argument is null
+     * @throws IllegalArgumentException if the level requires fewer than two enemies or
+     *         more enemies than there are free FLOOR cells
+     */
     List<Enemy> createEnemies(Maze maze, LevelDescriptor level, RandomSource random);
 
+    /**
+     * Creates a gem at the specified position.
+     *
+     * @param position position occupied by the gem
+     * @return the created gem
+     * @throws NullPointerException if {@code position} is null
+     */
     Gem createGem(Position position);
 }

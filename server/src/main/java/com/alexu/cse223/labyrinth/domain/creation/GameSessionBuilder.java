@@ -1,8 +1,20 @@
 package com.alexu.cse223.labyrinth.domain.creation;
 
 import java.time.Clock;
-import com.alexu.cse223.labyrinth.domain.strategy.StrategyRegistry;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.EnemyMovementStrategy;
 import com.alexu.cse223.labyrinth.domain.model.GameSession;
+import com.alexu.cse223.labyrinth.domain.model.Hero;
+import com.alexu.cse223.labyrinth.domain.model.LevelDescriptor;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.RandomSource;
+import com.alexu.cse223.labyrinth.domain.model.SeededRandomSource;
+import com.alexu.cse223.labyrinth.domain.model.SessionConfig;
+import com.alexu.cse223.labyrinth.domain.strategy.StrategyRegistry;
 
 /**
  * Builder of GameSession. NOT a Spring bean: a new one per request (D19).
@@ -10,43 +22,186 @@ import com.alexu.cse223.labyrinth.domain.model.GameSession;
  * <p>Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07</p>
  */
 public class GameSessionBuilder {
-    // TODO public API (see the diagram):
-    //   GameSessionBuilder(MazeCatalogue, InhabitantFactory, StrategyRegistry, Clock)
-    //   playerName(..), forMaze(..), level(..), seed(..), gemRate(p, maxGems)
-    //   GameSession build()
-    //   GameSession restartOf(GameSession)  (same id, playerName, config)
+    private static final double DEFAULT_GEM_PROBABILITY = 0.15;
+    private static final int DEFAULT_MAX_GEMS = 3;
 
-    // ---- SIGNATURES (stub): added by the Leader so the project compiles. Replace every body. ----
-    public GameSessionBuilder(MazeCatalogue catalogue, InhabitantFactory inhabitants, StrategyRegistry strategies, Clock clock) {
-        throw new UnsupportedOperationException("TODO");
+    private final MazeCatalogue catalogue;
+    private final InhabitantFactory inhabitants;
+    private final StrategyRegistry strategies;
+    private final Clock clock;
+
+    private String playerName;
+    private String mazeId;
+    private String levelId;
+    private Long seed;
+    private double gemProbability = DEFAULT_GEM_PROBABILITY;
+    private int maxGems = DEFAULT_MAX_GEMS;
+
+    /**
+     * Creates a per-request builder with its required creation dependencies.
+     *
+     * @param catalogue supplies independent maze instances
+     * @param inhabitants creates the session's enemies
+     * @param strategies resolves the requested level
+     * @param clock supplies seed fallback and session start time
+     * @throws NullPointerException if any dependency is null
+     */
+    public GameSessionBuilder(
+            MazeCatalogue catalogue,
+            InhabitantFactory inhabitants,
+            StrategyRegistry strategies,
+            Clock clock) {
+        this.catalogue = Objects.requireNonNull(catalogue, "maze catalogue must not be null");
+        this.inhabitants = Objects.requireNonNull(inhabitants, "inhabitant factory must not be null");
+        this.strategies = Objects.requireNonNull(strategies, "strategy registry must not be null");
+        this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }
 
+    /**
+     * Sets the player's display name.
+     *
+     * @param playerName non-blank player name
+     * @return this builder
+     * @throws NullPointerException if {@code playerName} is null
+     * @throws IllegalArgumentException if {@code playerName} is blank
+     */
     public GameSessionBuilder playerName(String playerName) {
-        throw new UnsupportedOperationException("TODO");
+        this.playerName = requireText(playerName, "player name");
+        return this;
     }
 
+    /**
+     * Selects the maze for the game.
+     *
+     * @param mazeId non-blank id of a maze in the catalogue
+     * @return this builder
+     * @throws NullPointerException if {@code mazeId} is null
+     * @throws IllegalArgumentException if {@code mazeId} is blank
+     */
     public GameSessionBuilder forMaze(String mazeId) {
-        throw new UnsupportedOperationException("TODO");
+        this.mazeId = requireText(mazeId, "maze id");
+        return this;
     }
 
+    /**
+     * Selects the enemy strategy level for the game.
+     *
+     * @param levelId non-blank level id
+     * @return this builder
+     * @throws NullPointerException if {@code levelId} is null
+     * @throws IllegalArgumentException if {@code levelId} is blank
+     */
     public GameSessionBuilder level(String levelId) {
-        throw new UnsupportedOperationException("TODO");
+        this.levelId = requireText(levelId, "level id");
+        return this;
     }
 
+    /**
+     * Sets the seed used to initialize the session's random source.
+     *
+     * @param seed deterministic seed for this game
+     * @return this builder
+     */
     public GameSessionBuilder seed(long seed) {
-        throw new UnsupportedOperationException("TODO");
+        this.seed = seed;
+        return this;
     }
 
+    /**
+     * Sets the gem spawn probability and maximum number of gems.
+     *
+     * @param probability spawn probability in the inclusive range [0, 1]
+     * @param maxGems maximum number of gems present at once
+     * @return this builder
+     * @throws IllegalArgumentException if probability is not finite or outside [0, 1],
+     *         or if {@code maxGems} is negative
+     */
     public GameSessionBuilder gemRate(double probability, int maxGems) {
-        throw new UnsupportedOperationException("TODO");
+        if (!Double.isFinite(probability) || probability < 0 || probability > 1) {
+            throw new IllegalArgumentException("Gem probability must be between 0 and 1");
+        }
+        if (maxGems < 0) {
+            throw new IllegalArgumentException("Maximum gems must not be negative");
+        }
+        this.gemProbability = probability;
+        this.maxGems = maxGems;
+        return this;
     }
 
+    /**
+     * Builds a new game session from the configured player, maze, and level.
+     * If no seed was supplied, the clock's current millisecond value is used.
+     *
+     * @return the newly initialized session
+     * @throws IllegalStateException if player name, maze id, or level id was not configured
+     * @throws com.alexu.cse223.labyrinth.domain.model.UnknownLevelException if the level is unknown
+     * @throws com.alexu.cse223.labyrinth.domain.model.UnknownMazeException if the maze is unknown
+     */
     public GameSession build() {
-        throw new UnsupportedOperationException("TODO");
+        String configuredPlayerName = requireConfigured(playerName, "player name");
+        String configuredMazeId = requireConfigured(mazeId, "maze id");
+        String configuredLevelId = requireConfigured(levelId, "level id");
+
+        EnemyMovementStrategy strategy = strategies.forLevel(configuredLevelId);
+        Maze maze = catalogue.load(configuredMazeId);
+        long resolvedSeed = seed == null ? clock.millis() : seed;
+        SessionConfig config = new SessionConfig(
+                configuredMazeId, configuredLevelId, resolvedSeed, gemProbability, maxGems);
+
+        return createSession(
+                UUID.randomUUID().toString(), configuredPlayerName, config, maze, strategy);
     }
 
+    /**
+     * Builds a fresh session replaying the previous session's identity and configuration.
+     *
+     * @param previous session to restart
+     * @return a fresh session with the same id, player name, and configuration
+     * @throws NullPointerException if {@code previous} or its configuration is null
+     */
     public GameSession restartOf(GameSession previous) {
-        throw new UnsupportedOperationException("TODO");
+        Objects.requireNonNull(previous, "previous game session must not be null");
+        SessionConfig config = Objects.requireNonNull(previous.config(), "previous session config must not be null");
+
+        EnemyMovementStrategy strategy = strategies.forLevel(config.levelId());
+        Maze maze = catalogue.load(config.mazeId());
+
+        return createSession(previous.id(), previous.playerName(), config, maze, strategy);
     }
 
+    private GameSession createSession(
+            String id,
+            String playerName,
+            SessionConfig config,
+            Maze maze,
+            EnemyMovementStrategy strategy) {
+        RandomSource random = new SeededRandomSource(config.seed());
+        LevelDescriptor level = strategy.levelDescriptor();
+        List<Enemy> enemies = inhabitants.createEnemies(maze, level, random);
+        return new GameSession(
+                id,
+                playerName,
+                config,
+                maze,
+                new Hero(maze.entrance()),
+                enemies,
+                strategy,
+                random,
+                clock.instant());
+    }
+
+    private static String requireText(String value, String name) {
+        Objects.requireNonNull(value, name + " must not be null");
+        if (value.isBlank()) {
+            throw new IllegalArgumentException(name + " must not be blank");
+        }
+        return value;
+    }
+
+    private static String requireConfigured(String value, String name) {
+        if (value == null) {
+            throw new IllegalStateException(name + " must be configured before building a game");
+        }
+        return value;
+    }
 }
