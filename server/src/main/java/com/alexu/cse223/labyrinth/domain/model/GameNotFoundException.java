@@ -7,7 +7,8 @@ package com.alexu.cse223.labyrinth.domain.model;
  */
 public class GameNotFoundException extends RuntimeException {
 
-    public GameNotFoundException(String message) {
-        super(message);
+	/** @param gameId the id that was not found; it appears in the message */
+    public GameNotFoundException(String gameId) {
+        super("Game not found: " + gameId);
     }
 }
