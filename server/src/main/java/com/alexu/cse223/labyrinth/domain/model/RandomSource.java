@@ -7,7 +7,11 @@ package com.alexu.cse223.labyrinth.domain.model;
  */
 public interface RandomSource {
 
-    /** @return a value in [0, bound) */
+    /** 
+     * @param bound exclusive upper limit, must be positive
+     * @return an int in [0, bound)
+     * @throws IllegalArgumentException if bound is not positive@return a value in [0, bound)
+     **/
     int nextInt(int bound);
 
     /** @return a value in [0, 1) */

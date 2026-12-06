@@ -10,6 +10,12 @@ public interface EnemyMovementStrategy {
     /** @return id, display name and enemy count of the level this strategy implements */
     LevelDescriptor levelDescriptor();
 
-    /** @return the next cell for the enemy at {@code from}; {@code from} itself if no legal move */
+
+    /** 
+     * @param from the enemy's current position
+     * @param ctx  the maze, the hero's position, the cells held by the other enemies and the
+     * 
+     * @return the next cell for the enemy at {@code from}; {@code from} itself if no legal move 
+     * */
     Position nextPosition(Position from, MovementContext ctx);
 }
