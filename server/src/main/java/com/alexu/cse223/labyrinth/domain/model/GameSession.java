@@ -19,6 +19,8 @@ import java.util.Set;
  * start and end times are passed in, so tests with a fixed clock get exact scores.
  *
  * <p>Not thread-safe: the facade must not play two turns of the same game at once.
+ * 
+ * <p>Owner: Role 1 (Model + Events)</p>
  */
 public class GameSession {
 

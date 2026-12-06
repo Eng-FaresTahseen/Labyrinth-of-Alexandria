@@ -11,11 +11,14 @@ public interface EnemyMovementStrategy {
     LevelDescriptor levelDescriptor();
 
 
-    /** 
+    /**
+     * Chooses the next cell for one enemy.
+     *
      * @param from the enemy's current position
-     * @param ctx  the maze, the hero's position, the cells held by the other enemies and the
-     * 
-     * @return the next cell for the enemy at {@code from}; {@code from} itself if no legal move 
-     * */
+     * @param ctx  the maze, the hero's position, the cells held by the other enemies
+     *             and the game's random source
+     * @return the next cell for the enemy at {@code from}; {@code from} itself
+     *         if there is no legal move
+     */
     Position nextPosition(Position from, MovementContext ctx);
 }

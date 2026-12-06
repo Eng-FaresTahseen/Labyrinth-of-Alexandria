@@ -8,6 +8,8 @@ import java.util.Objects;
  * <p>Hero only holds state and enforces the life limits. It does not decide when a life is
  * lost or gained; the engine does that and calls the methods below. A new hero starts with
  * {@link #START_LIVES} lives and can never hold more than {@link #MAX_LIVES}.
+ * 
+ * <p>Owner: Role 1 (Model + Events)</p>
  */
 public class Hero {
 

@@ -131,7 +131,7 @@ public class GameEngine {
 
         // Step 1: nothing may change before these two checks pass.
         if (session.isFinished()) {
-            throw new GameFinishedException("Game " + session.id() + " has already finished");
+            throw new GameFinishedException(session.id());
         }
         Hero hero = session.hero();
         Maze maze = session.maze();
