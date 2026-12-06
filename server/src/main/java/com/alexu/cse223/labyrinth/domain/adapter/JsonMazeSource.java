@@ -13,7 +13,8 @@ import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
 /**
- * Loads a maze from mazes/*.json (format: docs/team/maze-format.md).
+ * Loads and validates a maze from a JSON classpath resource. The resource format is documented in
+ * {@code docs/team/maze-format.md}.
  *
  * <p>Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07</p>
  */
@@ -21,16 +22,35 @@ public class JsonMazeSource implements MazeSource {
     private final String resource;
     private final String document;
 
+    /**
+     * Creates a source for one JSON maze resource.
+     *
+     * @param resource absolute classpath resource name
+     * @throws NullPointerException if {@code resource} is null
+     * @throws InvalidMazeException if the resource is missing or cannot be read
+     */
     public JsonMazeSource(String resource) {
         this.resource = Objects.requireNonNull(resource, "resource must not be null");
         this.document = readDocument();
     }
 
+    /**
+     * Returns the maze id declared in the JSON document.
+     *
+     * @return the non-blank maze id
+     * @throws InvalidMazeException if the document has no non-blank {@code id}
+     */
     @Override
     public String id() {
         return requiredText("id");
     }
 
+    /**
+     * Parses the JSON rows and loophole pairs, then builds and validates the maze.
+     *
+     * @return the validated maze described by this resource
+     * @throws InvalidMazeException if the document is malformed or describes an invalid maze
+     */
     @Override
     public Maze load() {
         String id = requiredText("id");

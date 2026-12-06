@@ -10,7 +10,7 @@ import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
 /**
- * Builds a Maze cell by cell; build() runs MazeValidator.
+ * Builds a named maze cell by cell; {@link #build()} always runs {@link MazeValidator}.
  *
  * <p>Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07</p>
  */
@@ -23,19 +23,41 @@ public class MazeBuilder {
     private int width;
     private int height;
 
+    /** Creates an empty builder. Configure its identity and dimensions before adding cells. */
     public MazeBuilder() {
     }
 
+    /**
+     * Sets the display name for the maze being built.
+     *
+     * @param name non-blank display name
+     * @return this builder
+     */
     public MazeBuilder name(String name) {
         this.name = name;
         return this;
     }
 
+    /**
+     * Sets the unique identifier for the maze being built.
+     *
+     * @param id non-blank maze id
+     * @return this builder
+     */
     public MazeBuilder id(String id) {
         this.id = id;
         return this;
     }
 
+    /**
+     * Sets the grid dimensions.
+     *
+     * @param width number of columns
+     * @param height number of rows
+     * @return this builder
+     * @throws IllegalArgumentException if either dimension is not positive or an existing
+     *         cell or loophole endpoint would be outside the new dimensions
+     */
     public MazeBuilder size(int width, int height) {
         if (width < 1 || height < 1) {
             throw new IllegalArgumentException("Maze width and height must be positive");
@@ -51,6 +73,15 @@ public class MazeBuilder {
         return this;
     }
 
+    /**
+     * Assigns a cell type at a grid position.
+     *
+     * @param position zero-based column and row
+     * @param type cell type to assign
+     * @return this builder
+     * @throws NullPointerException if either argument is null
+     * @throws IllegalArgumentException if the position is outside the configured dimensions
+     */
     public MazeBuilder cell(Position position, CellType type) {
         Objects.requireNonNull(position, "position must not be null");
         Objects.requireNonNull(type, "cell type must not be null");
@@ -59,6 +90,16 @@ public class MazeBuilder {
         return this;
     }
 
+    /**
+     * Links two distinct loophole positions as partners.
+     *
+     * @param a first loophole endpoint
+     * @param b second loophole endpoint
+     * @return this builder
+     * @throws NullPointerException if either endpoint is null
+     * @throws IllegalArgumentException if an endpoint is out of bounds, both endpoints are
+     *         equal, or either endpoint already has a partner
+     */
     public MazeBuilder linkLoopholes(Position a, Position b) {
         Objects.requireNonNull(a, "first loophole position must not be null");
         Objects.requireNonNull(b, "second loophole position must not be null");
@@ -75,6 +116,12 @@ public class MazeBuilder {
         return this;
     }
 
+    /**
+     * Creates a maze and validates its dimensions, cells, loopholes, and exit reachability.
+     *
+     * @return the validated maze
+     * @throws InvalidMazeException if required builder values are missing or maze validation fails
+     */
     public Maze build() throws InvalidMazeException {
         if (id == null || id.isBlank()) {
             throw new InvalidMazeException("Maze id must not be blank");
@@ -102,6 +149,7 @@ public class MazeBuilder {
         return maze;
     }
 
+    /** A maze model that retains the display name used by the catalogue. */
     public static final class NamedMaze extends Maze {
         private final String name;
 
@@ -111,10 +159,20 @@ public class MazeBuilder {
             this.name = name;
         }
 
+        /**
+         * Returns the display name assigned to this maze.
+         *
+         * @return the maze display name
+         */
         public String name() {
             return name;
         }
 
+        /**
+         * Creates an independent copy while preserving this maze's display name.
+         *
+         * @return a copy with the same id, name, grid, and loophole pairs
+         */
         @Override
         public Maze copy() {
             return new NamedMaze(id(), name, copyGrid(), loopholePairsSnapshot());

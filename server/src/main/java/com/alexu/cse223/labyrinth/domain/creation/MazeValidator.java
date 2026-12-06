@@ -15,12 +15,19 @@ import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
 /**
- * Rejects a maze unless: 8<=W,H<=40, one ENTRANCE, >=1 EXIT, paired loopholes, every EXIT reachable (D10).
+ * Enforces maze dimensions, a single entrance, at least one exit, paired loopholes, and
+ * reachability of every exit from the entrance (D10).
  *
  * <p>Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07</p>
  */
 public class MazeValidator {
 
+    /**
+     * Validates the structure and playability of a maze.
+     *
+     * @param maze maze to validate
+     * @throws InvalidMazeException if the maze is null or violates a validation rule
+     */
     public void validate(Maze maze) throws InvalidMazeException {
         if (maze == null) {
             throw new InvalidMazeException("Maze must not be null");

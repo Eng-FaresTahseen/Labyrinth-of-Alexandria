@@ -14,7 +14,8 @@ import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
 /**
- * Adapter: wraps LegacyTextMazeReader so the legacy .txt format speaks MazeSource (D12).
+ * Adapts a legacy text maze resource to {@link MazeSource}. Letter-based loophole pairs are
+ * translated to the standard maze model (D12).
  *
  * <p>Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07</p>
  */
@@ -23,17 +24,36 @@ public class LegacyTextMazeAdapter implements MazeSource {
     private final String resource;
     private final String id;
 
+    /**
+     * Creates an adapter for a legacy maze resource.
+     *
+     * @param reader reads and strips comments from the text resource
+     * @param resource absolute classpath resource name; its file name determines the maze id
+     * @throws NullPointerException if either argument is null
+     * @throws IllegalArgumentException if the resource has no file name
+     */
     public LegacyTextMazeAdapter(LegacyTextMazeReader reader, String resource) {
         this.reader = Objects.requireNonNull(reader, "reader must not be null");
         this.resource = Objects.requireNonNull(resource, "resource must not be null");
         this.id = idFromResource(resource);
     }
 
+    /**
+     * Returns the maze id derived from the resource file name.
+     *
+     * @return the resource file name without its extension
+     */
     @Override
     public String id() {
         return id;
     }
 
+    /**
+     * Reads and validates the legacy grid and its letter-paired loopholes.
+     *
+     * @return the validated maze
+     * @throws InvalidMazeException if the grid is malformed or violates maze rules
+     */
     @Override
     public Maze load() {
         char[][] grid = reader.readGrid(resource);
