@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.within;
  *
  * <p>Owner: Leader (API + Wiring + HUD) · UML: diagram 08</p>
  */
-@Disabled("Enable once Role 1 implements the event constructors and getters")
+
 class HudProjectorTest {
 
     private static final String ID = "g1";
