@@ -55,7 +55,7 @@ public class LegacyTextMazeAdapter implements MazeSource {
                 Position position = new Position(x, y);
                 CellType type = typeFor(symbol);
                 builder.cell(position, type);
-                if (symbol >= 'A' && symbol <= 'Z') {
+                if (isLoopholeLetter(symbol)) {
                     loopholes.computeIfAbsent(symbol, ignored -> new ArrayList<>()).add(position);
                 }
             }
@@ -81,12 +81,17 @@ public class LegacyTextMazeAdapter implements MazeSource {
             case 'E' -> CellType.EXIT;
             case 'O' -> CellType.WELL;
             default -> {
-                if (symbol >= 'A' && symbol <= 'Z') {
+                if (isLoopholeLetter(symbol)) {
                     yield CellType.LOOPHOLE;
                 }
                 throw new InvalidMazeException("Unknown legacy maze cell symbol: " + symbol);
             }
         };
+    }
+
+    private static boolean isLoopholeLetter(char symbol) {
+        return symbol >= 'A' && symbol <= 'Z'
+                && symbol != 'S' && symbol != 'E' && symbol != 'O';
     }
 
     private static String idFromResource(String resource) {

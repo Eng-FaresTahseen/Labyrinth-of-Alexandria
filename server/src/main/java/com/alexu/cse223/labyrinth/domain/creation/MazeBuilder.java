@@ -37,6 +37,9 @@ public class MazeBuilder {
     }
 
     public MazeBuilder size(int width, int height) {
+        if (width < 1 || height < 1) {
+            throw new IllegalArgumentException("Maze width and height must be positive");
+        }
         for (Position position : cells.keySet()) {
             requireInside(position, width, height);
         }
@@ -73,9 +76,77 @@ public class MazeBuilder {
     }
 
     public Maze build() throws InvalidMazeException {
-        Maze maze = new Maze(id, name, width, height, cells, loopholePartners);
+        if (id == null || id.isBlank()) {
+            throw new InvalidMazeException("Maze id must not be blank");
+        }
+        if (name == null || name.isBlank()) {
+            throw new InvalidMazeException("Maze name must not be blank");
+        }
+        if (width < 1 || height < 1) {
+            throw new InvalidMazeException("Maze dimensions must be positive");
+        }
+
+        CellType[][] grid = new CellType[height][width];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                grid[y][x] = CellType.WALL;
+            }
+        }
+        for (Map.Entry<Position, CellType> entry : cells.entrySet()) {
+            Position position = entry.getKey();
+            grid[position.y()][position.x()] = entry.getValue();
+        }
+
+        Maze maze = new NamedMaze(id, name, grid, loopholePartners);
         validator.validate(maze);
         return maze;
+    }
+
+    public static final class NamedMaze extends Maze {
+        private final String name;
+
+        private NamedMaze(String id, String name, CellType[][] grid,
+                          Map<Position, Position> loopholePartners) {
+            super(id, grid, loopholePartners);
+            this.name = name;
+        }
+
+        public String name() {
+            return name;
+        }
+
+        @Override
+        public Maze copy() {
+            return new NamedMaze(id(), name, copyGrid(), loopholePairsSnapshot());
+        }
+
+        private CellType[][] copyGrid() {
+            CellType[][] grid = new CellType[height()][];
+            for (int y = 0; y < height(); y++) {
+                grid[y] = new CellType[width()];
+                for (int x = 0; x < width(); x++) {
+                    grid[y][x] = cellAt(new Position(x, y));
+                }
+            }
+            return grid;
+        }
+
+        private Map<Position, Position> loopholePairsSnapshot() {
+            Map<Position, Position> pairs = new HashMap<>();
+            for (int y = 0; y < height(); y++) {
+                for (int x = 0; x < width(); x++) {
+                    Position position = new Position(x, y);
+                    if (cellAt(position) == CellType.LOOPHOLE) {
+                        try {
+                            pairs.put(position, loopholePartner(position));
+                        } catch (IllegalArgumentException ignored) {
+                            // Validation rejects this maze before it can be catalogued.
+                        }
+                    }
+                }
+            }
+            return pairs;
+        }
     }
 
     private static void requireInside(Position position, int width, int height) {

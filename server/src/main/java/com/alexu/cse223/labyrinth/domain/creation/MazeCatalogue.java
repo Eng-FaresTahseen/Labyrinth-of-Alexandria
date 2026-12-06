@@ -47,7 +47,10 @@ public class MazeCatalogue {
         List<MazeInfo> mazeInfos = new ArrayList<>(templates.size());
         for (Map.Entry<String, Maze> entry : templates.entrySet()) {
             Maze maze = entry.getValue();
-            mazeInfos.add(new MazeInfo(entry.getKey(), maze.name(), maze.width(), maze.height()));
+            String name = maze instanceof MazeBuilder.NamedMaze namedMaze
+                    ? namedMaze.name()
+                    : entry.getKey();
+            mazeInfos.add(new MazeInfo(entry.getKey(), name, maze.width(), maze.height()));
         }
         return List.copyOf(mazeInfos);
     }

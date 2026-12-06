@@ -1,8 +1,9 @@
 package com.alexu.cse223.labyrinth.domain.adapter;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.alexu.cse223.labyrinth.domain.creation.MazeBuilder;
 import com.alexu.cse223.labyrinth.domain.creation.MazeSource;
@@ -10,8 +11,6 @@ import com.alexu.cse223.labyrinth.domain.model.CellType;
 import com.alexu.cse223.labyrinth.domain.model.InvalidMazeException;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Loads a maze from mazes/*.json (format: docs/team/maze-format.md).
@@ -19,10 +18,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <p>Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07</p>
  */
 public class JsonMazeSource implements MazeSource {
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-
     private final String resource;
-    private final JsonNode document;
+    private final String document;
 
     public JsonMazeSource(String resource) {
         this.resource = Objects.requireNonNull(resource, "resource must not be null");
@@ -31,20 +28,20 @@ public class JsonMazeSource implements MazeSource {
 
     @Override
     public String id() {
-        return requiredText(document, "id");
+        return requiredText("id");
     }
 
     @Override
     public Maze load() {
-        String id = requiredText(document, "id");
-        String name = requiredText(document, "name");
-        JsonNode rows = document.get("rows");
-        if (rows == null || !rows.isArray() || rows.isEmpty()) {
+        String id = requiredText("id");
+        String name = requiredText("name");
+        java.util.List<String> rows = readRows();
+        if (rows.isEmpty()) {
             throw invalid("Maze rows must be a non-empty array");
         }
 
         int height = rows.size();
-        String firstRow = requiredRow(rows.get(0));
+        String firstRow = rows.get(0);
         int width = firstRow.length();
         if (width == 0) {
             throw invalid("Maze rows must not be empty");
@@ -52,7 +49,7 @@ public class JsonMazeSource implements MazeSource {
 
         MazeBuilder builder = new MazeBuilder().id(id).name(name).size(width, height);
         for (int y = 0; y < height; y++) {
-            String row = requiredRow(rows.get(y));
+            String row = rows.get(y);
             if (row.length() != width) {
                 throw invalid("Maze rows must all have the same width");
             }
@@ -62,49 +59,65 @@ public class JsonMazeSource implements MazeSource {
             }
         }
 
-        JsonNode loopholes = document.get("loopholes");
-        if (loopholes != null) {
-            if (!loopholes.isArray()) {
-                throw invalid("Maze loopholes must be an array");
-            }
-            for (JsonNode pair : loopholes) {
-                Position first = readPosition(pair.get("a"));
-                Position second = readPosition(pair.get("b"));
-                builder.linkLoopholes(first, second);
-            }
+        for (String[] pair : readLoopholes()) {
+            builder.linkLoopholes(
+                    new Position(Integer.parseInt(pair[0]), Integer.parseInt(pair[1])),
+                    new Position(Integer.parseInt(pair[2]), Integer.parseInt(pair[3])));
         }
         return builder.build();
     }
 
-    private JsonNode readDocument() {
+    private String readDocument() {
         InputStream resourceStream = JsonMazeSource.class.getResourceAsStream(resource);
         if (resourceStream == null) {
             throw invalid("Maze resource not found: " + resource);
         }
         try (InputStream input = resourceStream) {
-            JsonNode parsed = OBJECT_MAPPER.readTree(input);
-            if (parsed == null || !parsed.isObject()) {
-                throw invalid("Maze resource must contain a JSON object");
-            }
-            return parsed;
-        } catch (IOException exception) {
+            return new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException exception) {
             throw invalid("Could not read maze resource " + resource + ": " + exception.getMessage());
         }
     }
 
-    private static String requiredText(JsonNode object, String field) {
-        JsonNode value = object.get(field);
-        if (value == null || !value.isTextual() || value.asText().isBlank()) {
+    private String requiredText(String field) {
+        Matcher matcher = Pattern.compile("\"" + field + "\"\\s*:\\s*\"([^\"]*)\"")
+                .matcher(document);
+        if (!matcher.find()) {
             throw invalid("Maze field '" + field + "' must be non-empty text");
         }
-        return value.asText();
+        String value = matcher.group(1);
+        if (value.isBlank()) {
+            throw invalid("Maze field '" + field + "' must be non-empty text");
+        }
+        return value;
     }
 
-    private static String requiredRow(JsonNode value) {
-        if (value == null || !value.isTextual()) {
-            throw invalid("Each maze row must be text");
+    private java.util.List<String> readRows() {
+        Matcher section = Pattern.compile("\"rows\"\\s*:\\s*\\[(.*?)\\]", Pattern.DOTALL)
+                .matcher(document);
+        if (!section.find()) {
+            return java.util.List.of();
         }
-        return value.asText();
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        Matcher row = Pattern.compile("\"([^\"]*)\"").matcher(section.group(1));
+        while (row.find()) {
+            rows.add(row.group(1));
+        }
+        return rows;
+    }
+
+    private java.util.List<String[]> readLoopholes() {
+        java.util.List<String[]> pairs = new java.util.ArrayList<>();
+        Matcher pair = Pattern.compile(
+                "\\{\\s*\"a\"\\s*:\\s*\\[\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*\\]\\s*,\\s*"
+                        + "\"b\"\\s*:\\s*\\[\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*\\]\\s*\\}",
+                Pattern.DOTALL).matcher(document);
+        while (pair.find()) {
+            pairs.add(new String[] {
+                    pair.group(1), pair.group(2), pair.group(3), pair.group(4)
+            });
+        }
+        return pairs;
     }
 
     private static CellType typeFor(char symbol) {
@@ -117,17 +130,6 @@ public class JsonMazeSource implements MazeSource {
             case 'L' -> CellType.LOOPHOLE;
             default -> throw invalid("Unknown maze cell symbol: " + symbol);
         };
-    }
-
-    private static Position readPosition(JsonNode value) {
-        if (value == null
-                || !value.isArray()
-                || value.size() != 2
-                || !value.get(0).canConvertToInt()
-                || !value.get(1).canConvertToInt()) {
-            throw invalid("Loophole positions must be [x, y] integer arrays");
-        }
-        return new Position(value.get(0).asInt(), value.get(1).asInt());
     }
 
     private static InvalidMazeException invalid(String message) {
