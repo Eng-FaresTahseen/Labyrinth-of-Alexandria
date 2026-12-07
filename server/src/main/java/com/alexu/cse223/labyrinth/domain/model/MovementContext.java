@@ -1,5 +1,6 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -38,7 +39,15 @@ public record MovementContext(Maze maze, Position heroPosition, Set<Position> oc
      * @return a new list in that fixed order; empty when the enemy is blocked
      */
     public List<Position> legalNeighbours(Position from) {
-        // TODO (Role 3): implement. Keep the order UP, DOWN, LEFT, RIGHT.
-        throw new UnsupportedOperationException("legalNeighbours is implemented by Role 3");
+        List<Position> legal = new ArrayList<>(Direction.values().length);
+        for (Direction d : Direction.values()) { // declaration order: UP, DOWN, LEFT, RIGHT
+            Position next = from.step(d);
+            if (maze.isInside(next)
+                    && maze.cellAt(next) == CellType.FLOOR
+                    && !occupied.contains(next)) {
+                legal.add(next);
+            }
+        }
+        return legal;
     }
 }
