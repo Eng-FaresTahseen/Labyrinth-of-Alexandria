@@ -21,6 +21,14 @@ public record Position(int x, int y) {
         return new Position(x + d.dx(), y + d.dy());
     }
 
+    public int row() {
+        return y;
+    }
+
+    public int column() {
+        return x;
+    }
+
     /**
      * Returns the Manhattan distance |dx| + |dy| to another position.
      *

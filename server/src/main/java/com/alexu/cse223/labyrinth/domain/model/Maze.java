@@ -187,4 +187,8 @@ public class Maze {
     public Maze copy() {
         return new Maze(id, cells, loopholePairs);
     }
+
+    public Position entrancePosition() {
+        return entrance;
+    }
 }
