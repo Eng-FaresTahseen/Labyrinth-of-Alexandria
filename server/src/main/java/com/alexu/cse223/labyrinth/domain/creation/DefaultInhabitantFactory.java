@@ -30,11 +30,17 @@ public class DefaultInhabitantFactory implements InhabitantFactory {
             throw new IllegalArgumentException("A level must have at least two enemies");
         }
 
-        List<Position> availablePositions = new ArrayList<>(maze.freeFloorCells());
+        Position entrance = maze.entrancePosition();
+        List<Position> availablePositions = new ArrayList<>();
+        for (Position position : maze.freeFloorCells()) {
+            if (!isWithinEntranceRadius(position, entrance)) {
+                availablePositions.add(position);
+            }
+        }
         if (enemyCount > availablePositions.size()) {
             throw new IllegalArgumentException(
                     "Level requires " + enemyCount + " enemies, but the maze has only "
-                            + availablePositions.size() + " free FLOOR cells");
+                            + availablePositions.size() + " free FLOOR cells outside the entrance radius");
         }
 
         List<Enemy> enemies = new ArrayList<>(enemyCount);
@@ -44,6 +50,12 @@ public class DefaultInhabitantFactory implements InhabitantFactory {
             enemies.add(new Enemy(id, position));
         }
         return List.copyOf(enemies);
+    }
+
+    private boolean isWithinEntranceRadius(Position position, Position entrance) {
+        long rowDifference = position.row() - entrance.row();
+        long columnDifference = position.column() - entrance.column();
+        return rowDifference * rowDifference + columnDifference * columnDifference <= 9;
     }
 
     /** {@inheritDoc} */
