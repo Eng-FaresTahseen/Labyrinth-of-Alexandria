@@ -76,11 +76,13 @@ public class DtoMapper {
 
     /**
      * @param result snapshot + events of one turn
-     * @return the JSON turn result, events in publish order
+     * @param hud    the HUD after that turn, so the client needs only one call per move
+     * @return the JSON turn result: state, events in publish order, and the HUD
      */
-    public TurnResultDto toDto(TurnResult result) {
+    public TurnResultDto toDto(TurnResult result, HudSnapshot hud) {
         return new TurnResultDto(toDto(result.snapshot()),
-                result.events().stream().map(this::toDto).toList());
+                result.events().stream().map(this::toDto).toList(),
+                toDto(hud));
     }
 
     /**

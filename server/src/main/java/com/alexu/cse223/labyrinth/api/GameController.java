@@ -67,14 +67,15 @@ public class GameController {
      *
      * @param id      game id
      * @param request {@code {"direction": "UP|DOWN|LEFT|RIGHT"}}
-     * @return 200, the new state and the events of the turn
+     * @return 200, the new state, the events of the turn and the HUD after the turn
      */
     @PostMapping("/{id}/moves")
     public TurnResultDto move(@PathVariable("id") String id, @RequestBody MoveRequest request) {
         if (request == null || request.direction() == null) {
             throw new IllegalArgumentException("direction is required (UP, DOWN, LEFT or RIGHT)");
         }
-        return mapper.toDto(facade.move(id, request.direction()));
+        // Java evaluates arguments left to right: the move is played first, then the HUD is read.
+        return mapper.toDto(facade.move(id, request.direction()), facade.getHud(id));
     }
 
     /**
