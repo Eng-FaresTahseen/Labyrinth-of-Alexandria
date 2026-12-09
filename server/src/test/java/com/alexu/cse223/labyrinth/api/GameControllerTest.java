@@ -1,5 +1,6 @@
 package com.alexu.cse223.labyrinth.api;
 
+import com.alexu.cse223.labyrinth.domain.adapter.HudSnapshot;
 import com.alexu.cse223.labyrinth.domain.engine.TurnResult;
 import com.alexu.cse223.labyrinth.domain.events.HeroMoved;
 import com.alexu.cse223.labyrinth.domain.model.Direction;
@@ -72,6 +73,18 @@ class GameControllerTest {
                 List.of(), List.of(), 0, null);
     }
 
+    private static HudSnapshot hudSnapshot() {
+        HudSnapshot hud = mock(HudSnapshot.class);
+        when(hud.lives()).thenReturn(3);
+        when(hud.position()).thenReturn(new Position(1, 1));
+        when(hud.turn()).thenReturn(1);
+        when(hud.bearingDegrees()).thenReturn(90.0);
+        when(hud.compass8()).thenReturn("E");
+        when(hud.gemsCollected()).thenReturn(0);
+        when(hud.levelId()).thenReturn("easy");
+        return hud;
+    }
+
     private static void assertErrorDto(ResultActions result, int status, String path) throws Exception {
         result.andExpect(status().is(status))
                 .andExpect(jsonPath("$.status").value(status))
@@ -116,12 +129,33 @@ class GameControllerTest {
     void move_returns200WithEvents() throws Exception {
         TurnResult turn = new TurnResult(snapshot("g1"), List.of(mock(HeroMoved.class)));
         when(facade.move("g1", Direction.RIGHT)).thenReturn(turn);
+        when(facade.getHud("g1")).thenReturn(hudSnapshot());
 
         mvc.perform(post("/api/games/g1/moves").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"direction\":\"RIGHT\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.state.gameId").value("g1"))
                 .andExpect(jsonPath("$.events[0].type").value("HeroMoved"));
+    }
+
+    @Test
+    void move_answerCarriesHud_noSecondCallNeeded() throws Exception {
+        when(facade.move("g1", Direction.RIGHT)).thenReturn(new TurnResult(snapshot("g1"), List.of()));
+        when(facade.getHud("g1")).thenReturn(hudSnapshot());
+
+        mvc.perform(post("/api/games/g1/moves").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"direction\":\"RIGHT\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hud.lives").value(3))
+                .andExpect(jsonPath("$.hud.x").value(1))
+                .andExpect(jsonPath("$.hud.y").value(1))
+                .andExpect(jsonPath("$.hud.turn").value(1))
+                .andExpect(jsonPath("$.hud.bearingDegrees").value(90.0))
+                .andExpect(jsonPath("$.hud.compass8").value("E"))
+                .andExpect(jsonPath("$.hud.gemsCollected").value(0))
+                .andExpect(jsonPath("$.hud.levelId").value("easy"));
+
+        verify(facade).getHud("g1");
     }
 
     @Test
