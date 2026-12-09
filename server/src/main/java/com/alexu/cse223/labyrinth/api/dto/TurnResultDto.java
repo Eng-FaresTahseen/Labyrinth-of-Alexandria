@@ -7,5 +7,5 @@ import java.util.List;
  *
  * <p>Owner: Leader (API + Wiring + HUD) · UML: diagram 09</p>
  */
-public record TurnResultDto(GameStateDto state, List<EventDto> events) {
+public record TurnResultDto(GameStateDto state, List<EventDto> events, HudDto hud) {
 }
