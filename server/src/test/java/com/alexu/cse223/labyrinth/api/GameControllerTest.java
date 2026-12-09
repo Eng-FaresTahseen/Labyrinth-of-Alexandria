@@ -129,7 +129,8 @@ class GameControllerTest {
     void move_returns200WithEvents() throws Exception {
         TurnResult turn = new TurnResult(snapshot("g1"), List.of(mock(HeroMoved.class)));
         when(facade.move("g1", Direction.RIGHT)).thenReturn(turn);
-        when(facade.getHud("g1")).thenReturn(hudSnapshot());
+        HudSnapshot hud = hudSnapshot();
+        when(facade.getHud("g1")).thenReturn(hud);
 
         mvc.perform(post("/api/games/g1/moves").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"direction\":\"RIGHT\"}"))
@@ -141,7 +142,8 @@ class GameControllerTest {
     @Test
     void move_answerCarriesHud_noSecondCallNeeded() throws Exception {
         when(facade.move("g1", Direction.RIGHT)).thenReturn(new TurnResult(snapshot("g1"), List.of()));
-        when(facade.getHud("g1")).thenReturn(hudSnapshot());
+        HudSnapshot hud = hudSnapshot();
+        when(facade.getHud("g1")).thenReturn(hud);
 
         mvc.perform(post("/api/games/g1/moves").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"direction\":\"RIGHT\"}"))
