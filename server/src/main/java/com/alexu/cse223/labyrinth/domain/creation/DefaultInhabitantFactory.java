@@ -18,6 +18,10 @@ import com.alexu.cse223.labyrinth.domain.model.RandomSource;
  */
 public class DefaultInhabitantFactory implements InhabitantFactory {
 
+    /** Creates the DefaultInhabitantFactory with its default settings; it keeps no state outside its own fields. */
+    public DefaultInhabitantFactory() {
+    }
+
     private static final int MIN_ENEMY_ENTRANCE_DISTANCE = 4;
 
     /** {@inheritDoc} */

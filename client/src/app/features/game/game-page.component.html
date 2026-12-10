@@ -1,0 +1,24 @@
+@if (store.state(); as game) {
+  <main class="page">
+    <header class="top">
+      <h1>The Labyrinth of Alexandria</h1>
+      <p class="meta">{{ game.playerName }} · level {{ game.levelId }}</p>
+    </header>
+
+    <div class="layout">
+      <app-game-board (moveRequested)="store.move($event)" />
+      <aside class="side">
+        <app-hud />
+        <app-event-feedback />
+        <app-game-controls />
+        @if (store.error(); as message) {
+          <p class="error" role="alert" data-testid="error">{{ message }}</p>
+        }
+      </aside>
+    </div>
+
+    <app-game-over />
+  </main>
+} @else {
+  <p class="loading">Loading game…</p>
+}

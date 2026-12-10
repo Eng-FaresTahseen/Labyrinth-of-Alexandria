@@ -1,42 +1,45 @@
 /*
  * EventFeedbackComponent (VIEW)
- * Shows: short messages for what just happened (enemy hit, well, gem collected, new gem,
- *   loophole), with a shake on LifeLost and a flash on TeleportedThroughLoophole.
- * Reads store signals: GameStore.lastEvents (the events of the last move answer).
- * Forwards user actions: none.
- * It decides no rule: it only translates the server's events into text.
+ * Shows what happened in the last turn as short messages (life lost, gem, loophole, game end).
+ * Reads store signal: GameStore.lastEvents. Forwards user actions: none.
+ * Pure decoration: it states no rule, it only describes the events the server sent.
  */
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { GameEvent } from '../../models';
 import { GameStore } from '../../services/game.store';
 
-/** How many feedback lines are shown at most. */
-const MAX_ITEMS = 5;
-
-interface FeedbackItem {
-  /** turn + type + index: changes on every new answer so the CSS animation replays. */
+export interface FeedbackMessage {
   key: string;
-  message: string;
-  animation: 'shake' | 'flash' | '';
+  kind: 'danger' | 'good' | 'info';
+  text: string;
 }
 
-function describe(
-  event: GameEvent,
-): { message: string; animation: FeedbackItem['animation'] } | null {
+/** Text and colour of one event, or null for events that need no message. */
+export function describeEvent(event: GameEvent): { kind: FeedbackMessage['kind']; text: string } | null {
   switch (event.type) {
     case 'LifeLost':
       return {
-        message: event.payload.cause === 'ENEMY' ? 'An enemy hit you!' : 'You fell into a well.',
-        animation: 'shake',
+        kind: 'danger',
+        text:
+          (event.payload.cause === 'ENEMY' ? 'An enemy hit you!' : 'You fell into a well!') +
+          ` Lives left: ${event.payload.livesLeft}`,
       };
     case 'GemCollected':
-      return { message: 'Gem collected.', animation: '' };
+      return {
+        kind: 'good',
+        text: `Gem collected! Lives: ${event.payload.lives}, gems: ${event.payload.gemsCollected}`,
+      };
     case 'GemSpawned':
-      return { message: 'A new gem appeared.', animation: '' };
+      return { kind: 'info', text: 'A new gem appeared' };
     case 'TeleportedThroughLoophole':
-      return { message: 'You went through a loophole.', animation: 'flash' };
-    default:
-      return null; // HeroMoved, TurnCompleted, GameEnded...: no message here
+      return { kind: 'info', text: 'You went through a loophole' };
+    case 'GameEnded':
+      return event.payload.status === 'WON'
+        ? { kind: 'good', text: 'You reached the exit!' }
+        : { kind: 'danger', text: 'You ran out of lives' };
+    case 'HeroMoved':
+    case 'TurnCompleted':
+      return null;
   }
 }
 
@@ -44,19 +47,16 @@ function describe(
   selector: 'app-event-feedback',
   templateUrl: './event-feedback.component.html',
   styleUrl: './event-feedback.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventFeedbackComponent {
   private readonly store = inject(GameStore);
 
-  protected readonly items = computed<FeedbackItem[]>(() => {
-    const items: FeedbackItem[] = [];
-    this.store.lastEvents().forEach((event, index) => {
-      const info = describe(event);
-      if (info !== null) {
-        items.push({ key: `${event.payload.turn}-${event.type}-${index}`, ...info });
-      }
-    });
-    return items.slice(-MAX_ITEMS);
-  });
+  protected readonly messages = computed<FeedbackMessage[]>(() =>
+    this.store.lastEvents().flatMap((event, index) => {
+      const described = describeEvent(event);
+      return described === null
+        ? []
+        : [{ key: `${event.payload.turn}-${index}-${event.type}`, ...described }];
+    }),
+  );
 }

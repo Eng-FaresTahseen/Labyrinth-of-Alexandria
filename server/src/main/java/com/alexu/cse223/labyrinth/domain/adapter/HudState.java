@@ -20,6 +20,8 @@ class HudState {
     final List<Position> exits;
 
     /**
+     * Creates a new {@code HudState}.
+     *
      * @param lives    lives at the start of the game
      * @param position hero position at the start of the game
      * @param exits    every exit of the maze, in maze order (used by the compass)

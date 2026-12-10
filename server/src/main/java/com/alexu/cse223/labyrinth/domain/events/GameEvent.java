@@ -28,12 +28,20 @@ public abstract class GameEvent {
         this.turn = turn;
     }
 
-    /** @return the id of the game this event belongs to; never null */
+    /**
+     * Returns the id of the game this event belongs to; never null.
+     *
+     * @return the id of the game this event belongs to; never null
+     */
     public String gameId() {
         return gameId;
     }
 
-    /** @return the turn counter at the moment of the event; 0 for {@link GameStarted} */
+    /**
+     * Returns the turn counter at the moment of the event; 0 for {@link GameStarted}.
+     *
+     * @return the turn counter at the moment of the event; 0 for {@link GameStarted}
+     */
     public int turn() {
         return turn;
     }

@@ -29,6 +29,8 @@ public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
     private final BfsPathFinder pathFinder;
 
     /**
+     * Creates a new {@code ShortestPathChaseStrategy}.
+     *
      * @param pathFinder the BFS implementation to use; must not be null
      * @throws NullPointerException if {@code pathFinder} is null
      */
@@ -36,7 +38,11 @@ public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
         this.pathFinder = Objects.requireNonNull(pathFinder, "pathFinder");
     }
 
-    /** @return the "hard" descriptor: display name "Hard", 4 enemies */
+    /**
+     * Returns the "hard" descriptor: display name "Hard", 4 enemies.
+     *
+     * @return the "hard" descriptor: display name "Hard", 4 enemies
+     */
     @Override
     public LevelDescriptor levelDescriptor() {
         return DESCRIPTOR;

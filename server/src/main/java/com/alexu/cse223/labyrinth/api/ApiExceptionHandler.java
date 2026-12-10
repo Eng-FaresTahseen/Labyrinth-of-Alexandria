@@ -28,12 +28,18 @@ public class ApiExceptionHandler {
 
     private final Clock clock;
 
-    /** @param clock time source for {@code ErrorDto.timestamp} */
+    /**
+     * Creates the component with its collaborators.
+     *
+     * @param clock time source for {@code ErrorDto.timestamp}
+     */
     public ApiExceptionHandler(Clock clock) {
         this.clock = clock;
     }
 
     /**
+     * Maps an unknown game or maze to 404 Not Found.
+     *
      * @param e       unknown game or maze
      * @param request the failed request
      * @return 404 + ErrorDto
@@ -44,6 +50,8 @@ public class ApiExceptionHandler {
     }
 
     /**
+     * Maps a rejected move, unknown level, invalid maze or missing field to 400 Bad Request.
+     *
      * @param e       illegal move, unknown level, invalid maze, or a missing field
      * @param request the failed request
      * @return 400 + ErrorDto
@@ -82,6 +90,8 @@ public class ApiExceptionHandler {
     }
 
     /**
+     * Maps a move on a finished game to 409 Conflict.
+     *
      * @param e       move on a game that is already won or lost
      * @param request the failed request
      * @return 409 + ErrorDto

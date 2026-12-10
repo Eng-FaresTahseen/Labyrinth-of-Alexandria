@@ -22,7 +22,11 @@ public class Gem {
         this.position = Objects.requireNonNull(position, "position");
     }
 
-    /** @return the cell the gem lies on; it never changes */
+    /**
+     * Returns the cell the gem lies on; it never changes.
+     *
+     * @return the cell the gem lies on; it never changes
+     */
     public Position position() {
         return position;
     }

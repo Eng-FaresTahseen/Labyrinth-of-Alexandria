@@ -18,6 +18,10 @@ import com.alexu.cse223.labyrinth.domain.model.InvalidMazeException;
  */
 public class LegacyTextMazeReader {
 
+    /** Creates the LegacyTextMazeReader with its default settings; it keeps no state outside its own fields. */
+    public LegacyTextMazeReader() {
+    }
+
     /**
      * Reads a legacy maze resource into a raw character grid, omitting lines that start with
      * {@code ;}.

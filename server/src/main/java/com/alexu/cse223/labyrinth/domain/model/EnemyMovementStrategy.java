@@ -7,7 +7,11 @@ package com.alexu.cse223.labyrinth.domain.model;
  */
 public interface EnemyMovementStrategy {
 
-    /** @return id, display name and enemy count of the level this strategy implements */
+    /**
+     * Returns id, display name and enemy count of the level this strategy implements.
+     *
+     * @return id, display name and enemy count of the level this strategy implements
+     */
     LevelDescriptor levelDescriptor();
 
 

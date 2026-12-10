@@ -50,13 +50,21 @@ public class GreedyChaseStrategy implements EnemyMovementStrategy {
         this.sensingRadius = sensingRadius;
     }
 
-    /** @return the "medium" descriptor: display name "Medium", 3 enemies */
+    /**
+     * Returns the "medium" descriptor: display name "Medium", 3 enemies.
+     *
+     * @return the "medium" descriptor: display name "Medium", 3 enemies
+     */
     @Override
     public LevelDescriptor levelDescriptor() {
         return DESCRIPTOR;
     }
 
-    /** @return the sensing radius in Manhattan distance */
+    /**
+     * Returns the sensing radius in Manhattan distance.
+     *
+     * @return the sensing radius in Manhattan distance
+     */
     public int sensingRadius() {
         return sensingRadius;
     }

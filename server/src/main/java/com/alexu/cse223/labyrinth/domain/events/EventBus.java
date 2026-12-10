@@ -15,6 +15,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public class EventBus {
 
+    /** Creates the EventBus with its default settings; it keeps no state outside its own fields. */
+    public EventBus() {
+    }
+
     private final CopyOnWriteArrayList<GameEventListener> listeners = new CopyOnWriteArrayList<>();
 
     /**

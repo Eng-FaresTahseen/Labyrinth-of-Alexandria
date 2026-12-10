@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+.controls {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: #1f2430;
+  color: #e8ecf4;
+  font-family: system-ui, sans-serif;
+}
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 3rem);
+  grid-template-areas: ". up ." "left . right" ". down .";
+  gap: 0.25rem;
+  justify-content: center;
+}
+.up { grid-area: up; }
+.left { grid-area: left; }
+.right { grid-area: right; }
+.down { grid-area: down; }
+button {
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: #3b4560;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.actions button {
+  flex: 1;
+}

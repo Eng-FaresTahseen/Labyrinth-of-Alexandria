@@ -14,6 +14,8 @@ public class GemSpawned extends GameEvent {
     private final Position at;
 
     /**
+     * Creates a new {@code GemSpawned}.
+     *
      * @param gameId the game
      * @param turn   the turn counter
      * @param at     the cell the gem appeared on; must not be null
@@ -24,7 +26,11 @@ public class GemSpawned extends GameEvent {
         this.at = Objects.requireNonNull(at, "at");
     }
 
-    /** @return the cell the gem appeared on */
+    /**
+     * Returns the cell the gem appeared on.
+     *
+     * @return the cell the gem appeared on
+     */
     public Position at() {
         return at;
     }

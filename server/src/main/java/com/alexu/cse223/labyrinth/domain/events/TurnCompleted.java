@@ -9,6 +9,8 @@ package com.alexu.cse223.labyrinth.domain.events;
 public class TurnCompleted extends GameEvent {
 
     /**
+     * Creates a new {@code TurnCompleted}.
+     *
      * @param gameId the game
      * @param turn   the turn that has just finished
      */

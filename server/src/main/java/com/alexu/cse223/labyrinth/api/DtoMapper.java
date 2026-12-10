@@ -37,6 +37,8 @@ import java.util.Map;
 public class DtoMapper {
 
     /**
+     * Turns the start-game request body into a facade command, applying the default player name.
+     *
      * @param request JSON body of POST /api/games
      * @return the facade command
      * @throws IllegalArgumentException if mazeId or levelId is missing (mapped to 400)
@@ -53,6 +55,8 @@ public class DtoMapper {
     }
 
     /**
+     * Converts a game snapshot into its JSON representation.
+     *
      * @param snapshot immutable game snapshot
      * @return the JSON game state; {@code score} is null while the game is in progress
      */
@@ -75,6 +79,8 @@ public class DtoMapper {
     }
 
     /**
+     * Converts one turn (state, events and the HUD after it) into the JSON a client needs per move.
+     *
      * @param result snapshot + events of one turn
      * @param hud    the HUD after that turn, so the client needs only one call per move
      * @return the JSON turn result: state, events in publish order, and the HUD
@@ -86,6 +92,8 @@ public class DtoMapper {
     }
 
     /**
+     * Converts a HUD snapshot into its JSON representation.
+     *
      * @param hud HUD snapshot
      * @return the JSON HUD
      */
@@ -95,6 +103,8 @@ public class DtoMapper {
     }
 
     /**
+     * Converts a maze summary into its JSON representation.
+     *
      * @param info maze summary
      * @return the JSON maze summary
      */
@@ -103,6 +113,8 @@ public class DtoMapper {
     }
 
     /**
+     * Converts a level descriptor into its JSON representation.
+     *
      * @param level level descriptor
      * @return the JSON level
      */

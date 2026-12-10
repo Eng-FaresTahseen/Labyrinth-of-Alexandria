@@ -2,10 +2,33 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { GameEvent } from '../../models';
 import { GameStore } from '../../services/game.store';
-import { EventFeedbackComponent } from './event-feedback.component';
+import { describeEvent, EventFeedbackComponent } from './event-feedback.component';
 
-const base = { gameId: 'g', turn: 1 };
-const at = { x: 1, y: 1 };
+const p = { gameId: 'g', turn: 1 };
+
+describe('describeEvent', () => {
+  it('has no message for plain moves and turn ends', () => {
+    expect(describeEvent({ type: 'HeroMoved', payload: { ...p, from: { x: 0, y: 0 }, to: { x: 1, y: 0 } } })).toBeNull();
+    expect(describeEvent({ type: 'TurnCompleted', payload: p })).toBeNull();
+  });
+
+  it('names the cause of a lost life', () => {
+    const enemy = describeEvent({ type: 'LifeLost', payload: { ...p, cause: 'ENEMY', livesLeft: 2, respawnAt: { x: 0, y: 0 } } });
+    const well = describeEvent({ type: 'LifeLost', payload: { ...p, cause: 'WELL', livesLeft: 1, respawnAt: { x: 0, y: 0 } } });
+    expect(enemy?.text).toContain('enemy');
+    expect(enemy?.kind).toBe('danger');
+    expect(well?.text).toContain('well');
+  });
+
+  it('describes gems, loopholes and the end of the game', () => {
+    expect(describeEvent({ type: 'GemCollected', payload: { ...p, lives: 4, gemsCollected: 1 } })?.kind).toBe('good');
+    expect(describeEvent({ type: 'GemSpawned', payload: { ...p, at: { x: 1, y: 1 } } })?.kind).toBe('info');
+    expect(describeEvent({ type: 'TeleportedThroughLoophole', payload: { ...p, from: { x: 1, y: 1 }, to: { x: 2, y: 2 } } })?.text).toContain('loophole');
+    const score = { gemsCollected: 0, turnsTaken: 1, livesRemaining: 3, elapsedSeconds: 1 };
+    expect(describeEvent({ type: 'GameEnded', payload: { ...p, status: 'WON', score } })?.kind).toBe('good');
+    expect(describeEvent({ type: 'GameEnded', payload: { ...p, status: 'LOST', score } })?.kind).toBe('danger');
+  });
+});
 
 describe('EventFeedbackComponent', () => {
   const lastEvents = signal<GameEvent[]>([]);
@@ -18,74 +41,22 @@ describe('EventFeedbackComponent', () => {
     });
   });
 
-  function render(events: GameEvent[]): HTMLElement[] {
-    lastEvents.set(events);
+  it('shows a quiet text when nothing happened', () => {
     const f = TestBed.createComponent(EventFeedbackComponent);
     f.detectChanges();
-    return Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('li'));
-  }
-
-  it('shows nothing and has a polite live region when there are no events', () => {
-    const f = TestBed.createComponent(EventFeedbackComponent);
-    f.detectChanges();
-    expect(f.nativeElement.querySelectorAll('li').length).toBe(0);
-    expect(f.nativeElement.querySelector('[aria-live="polite"]')).not.toBeNull();
+    expect(f.nativeElement.textContent).toContain('Nothing special');
   });
 
-  it('shows the enemy message with a shake', () => {
-    const [li] = render([
-      { type: 'LifeLost', payload: { ...base, cause: 'ENEMY', livesLeft: 2, respawnAt: at } },
-    ]);
-    expect(li.textContent?.trim()).toBe('An enemy hit you!');
-    expect(li.classList.contains('shake')).toBe(true);
-  });
-
-  it('shows the well message with a shake', () => {
-    const [li] = render([
-      { type: 'LifeLost', payload: { ...base, cause: 'WELL', livesLeft: 2, respawnAt: at } },
-    ]);
-    expect(li.textContent?.trim()).toBe('You fell into a well.');
-    expect(li.classList.contains('shake')).toBe(true);
-  });
-
-  it('shows the loophole message with a flash', () => {
-    const [li] = render([
-      { type: 'TeleportedThroughLoophole', payload: { ...base, from: at, to: { x: 3, y: 3 } } },
-    ]);
-    expect(li.textContent?.trim()).toBe('You went through a loophole.');
-    expect(li.classList.contains('flash')).toBe(true);
-    expect(li.classList.contains('shake')).toBe(false);
-  });
-
-  it('shows gem messages without animation, in event order, skipping routine events', () => {
-    const items = render([
-      { type: 'HeroMoved', payload: { ...base, from: at, to: at } },
-      { type: 'GemCollected', payload: { ...base, lives: 3, gemsCollected: 1 } },
-      { type: 'GemSpawned', payload: { ...base, at } },
-      { type: 'TurnCompleted', payload: base },
-    ]);
-    expect(items.map((li) => li.textContent?.trim())).toEqual([
-      'Gem collected.',
-      'A new gem appeared.',
-    ]);
-    expect(
-      items.every((li) => !li.classList.contains('shake') && !li.classList.contains('flash')),
-    ).toBe(true);
-  });
-
-  it('shows at most the latest 5 messages and replaces them on the next answer', () => {
-    const gem: GameEvent = { type: 'GemSpawned', payload: { ...base, at } };
-    const f = TestBed.createComponent(EventFeedbackComponent);
-    lastEvents.set(Array.from({ length: 8 }, () => gem));
-    f.detectChanges();
-    expect(f.nativeElement.querySelectorAll('li').length).toBe(5);
-
+  it('shows one message per notable event of the last turn', () => {
     lastEvents.set([
-      { type: 'GemCollected', payload: { ...base, turn: 2, lives: 3, gemsCollected: 1 } },
+      { type: 'HeroMoved', payload: { ...p, from: { x: 0, y: 0 }, to: { x: 1, y: 0 } } },
+      { type: 'LifeLost', payload: { ...p, cause: 'ENEMY', livesLeft: 2, respawnAt: { x: 0, y: 0 } } },
+      { type: 'TurnCompleted', payload: p },
     ]);
+    const f = TestBed.createComponent(EventFeedbackComponent);
     f.detectChanges();
-    const lis = f.nativeElement.querySelectorAll('li');
-    expect(lis.length).toBe(1);
-    expect(lis[0].textContent.trim()).toBe('Gem collected.');
+    const messages = f.nativeElement.querySelectorAll('[data-testid="message"]');
+    expect(messages.length).toBe(1);
+    expect(messages[0].textContent).toContain('enemy');
   });
 });

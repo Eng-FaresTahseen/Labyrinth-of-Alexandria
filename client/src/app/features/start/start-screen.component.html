@@ -1,0 +1,52 @@
+<main class="start">
+  <h1>The Labyrinth of Alexandria</h1>
+
+  @if (loading()) {
+    <p>Loading mazes and levels…</p>
+  } @else if (loadError(); as problem) {
+    <p class="error" role="alert" data-testid="load-error">{{ problem }}</p>
+  } @else {
+    <form class="form" (submit)="$event.preventDefault(); start()">
+      <label>
+        Player name
+        <input type="text" maxlength="30" [value]="playerName()" (input)="onName($event)" data-testid="name" />
+      </label>
+
+      <label>
+        Maze
+        <select (change)="onMaze($event)" data-testid="maze">
+          @for (maze of mazes(); track maze.id) {
+            <option [value]="maze.id" [selected]="maze.id === mazeId()">
+              {{ maze.name }} ({{ maze.width }}×{{ maze.height }})
+            </option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Level
+        <select (change)="onLevel($event)" data-testid="level">
+          @for (level of levels(); track level.id) {
+            <option [value]="level.id" [selected]="level.id === levelId()">
+              {{ level.displayName }} ({{ level.enemyCount }} enemies)
+            </option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Seed (optional, same seed = same game)
+        <input type="text" inputmode="numeric" [value]="seedText()" (input)="onSeed($event)" data-testid="seed" />
+      </label>
+
+      <button type="submit" [disabled]="!canStart()" data-testid="start">Start</button>
+    </form>
+
+    @if (formError(); as problem) {
+      <p class="error" role="alert">{{ problem }}</p>
+    }
+    @if (store.error(); as problem) {
+      <p class="error" role="alert" data-testid="start-error">{{ problem }}</p>
+    }
+  }
+</main>

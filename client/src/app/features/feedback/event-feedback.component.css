@@ -1,47 +1,44 @@
+:host {
+  display: block;
+}
 .feedback {
-  list-style: none;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: #1f2430;
+  color: #e8ecf4;
+  font-family: system-ui, sans-serif;
+}
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.7;
+}
+.message {
+  margin: 0.25rem 0;
+  padding: 0.35rem 0.5rem;
+  border-left: 3px solid #7aa2f7;
+  background: #ffffff0d;
+  animation: slide-in 0.25s ease-out;
+}
+.message.danger {
+  border-left-color: #ff5a6a;
+  animation: slide-in 0.25s ease-out, shake 0.35s ease-in-out;
+}
+.message.good {
+  border-left-color: #7ddc8a;
+}
+.quiet {
   margin: 0;
-  padding: 0;
-  min-height: 1.5rem;
+  opacity: 0.6;
 }
-
-.item {
-  padding: 0.25rem 0.5rem;
-  margin-bottom: 0.25rem;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.06);
+@keyframes slide-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
 }
-
-/* Decoration only: the game works without these animations. */
-.shake {
-  animation: shake 0.4s;
-}
-
-.flash {
-  animation: flash 0.6s;
-}
-
 @keyframes shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  20%,
-  60% {
-    transform: translateX(-6px);
-  }
-  40%,
-  80% {
-    transform: translateX(6px);
-  }
-}
-
-@keyframes flash {
-  0%,
-  100% {
-    background: rgba(0, 0, 0, 0.06);
-  }
-  50% {
-    background: #fff3a0;
-  }
+  0%, 100% { translate: 0 0; }
+  25% { translate: -4px 0; }
+  75% { translate: 4px 0; }
 }

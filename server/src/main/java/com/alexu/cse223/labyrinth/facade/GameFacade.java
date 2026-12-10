@@ -75,12 +75,20 @@ public class GameFacade {
         this.maxGems = maxGems;
     }
 
-    /** @return every maze the player can choose */
+    /**
+     * Returns every maze the player can choose.
+     *
+     * @return every maze the player can choose
+     */
     public List<MazeInfo> listMazes() {
         return catalogue.list();
     }
 
-    /** @return every level the player can choose */
+    /**
+     * Returns every level the player can choose.
+     *
+     * @return every level the player can choose
+     */
     public List<LevelDescriptor> listLevels() {
         return strategies.levels();
     }
@@ -109,6 +117,8 @@ public class GameFacade {
     }
 
     /**
+     * Looks up a game and returns its current state without changing it.
+     *
      * @param id game id
      * @return the current snapshot of the game
      * @throws GameNotFoundException if there is no such game (404)
@@ -132,6 +142,8 @@ public class GameFacade {
     }
 
     /**
+     * Returns the HUD that the event observer has built for this game, so reading it never touches the engine.
+     *
      * @param id game id
      * @return the HUD (lives, position, turn, compass, gems, level)
      * @throws GameNotFoundException if there is no such game (404)

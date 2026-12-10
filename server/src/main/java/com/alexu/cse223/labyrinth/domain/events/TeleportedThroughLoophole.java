@@ -15,6 +15,8 @@ public class TeleportedThroughLoophole extends GameEvent {
     private final Position to;
 
     /**
+     * Creates a new {@code TeleportedThroughLoophole}.
+     *
      * @param gameId the game
      * @param turn   the turn counter
      * @param from   the loophole the hero walked onto; must not be null
@@ -27,12 +29,20 @@ public class TeleportedThroughLoophole extends GameEvent {
         this.to = Objects.requireNonNull(to, "to");
     }
 
-    /** @return the loophole the hero entered */
+    /**
+     * Returns the loophole the hero entered.
+     *
+     * @return the loophole the hero entered
+     */
     public Position from() {
         return from;
     }
 
-    /** @return the partner loophole the hero arrived on */
+    /**
+     * Returns the partner loophole the hero arrived on.
+     *
+     * @return the partner loophole the hero arrived on
+     */
     public Position to() {
         return to;
     }

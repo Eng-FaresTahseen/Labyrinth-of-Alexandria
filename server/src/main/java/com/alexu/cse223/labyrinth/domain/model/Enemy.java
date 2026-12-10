@@ -30,12 +30,20 @@ public class Enemy {
         this.position = Objects.requireNonNull(position, "position");
     }
 
-    /** @return the id given at construction; it never changes */
+    /**
+     * Returns the id given at construction; it never changes.
+     *
+     * @return the id given at construction; it never changes
+     */
     public int id() {
         return id;
     }
 
-    /** @return the cell the enemy is standing on */
+    /**
+     * Returns the cell the enemy is standing on.
+     *
+     * @return the cell the enemy is standing on
+     */
     public Position position() {
         return position;
     }

@@ -7,7 +7,11 @@ package com.alexu.cse223.labyrinth.domain.model;
  */
 public class InvalidMazeException extends RuntimeException {
 
-	/** @param message which rule was broken, for example "exactly one ENTRANCE required" */
+	/**
+	 * Creates a new {@code InvalidMazeException}.
+	 *
+	 * @param message which rule was broken, for example "exactly one ENTRANCE required"
+	 */
     public InvalidMazeException(String message) {
         super(message);
     }

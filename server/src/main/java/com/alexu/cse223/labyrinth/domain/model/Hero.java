@@ -33,12 +33,20 @@ public class Hero {
         this.lives = START_LIVES;
     }
 
-    /** @return the cell the hero is standing on */
+    /**
+     * Returns the cell the hero is standing on.
+     *
+     * @return the cell the hero is standing on
+     */
     public Position position() {
         return position;
     }
 
-    /** @return the lives left, always between 0 and {@link #MAX_LIVES} */
+    /**
+     * Returns the lives left, always between 0 and {@link #MAX_LIVES}.
+     *
+     * @return the lives left, always between 0 and {@link #MAX_LIVES}
+     */
     public int lives() {
         return lives;
     }
@@ -82,7 +90,11 @@ public class Hero {
         this.position = Objects.requireNonNull(entrance, "entrance");
     }
 
-    /** @return true while the hero has at least one life; false once lives reach 0 */
+    /**
+     * Returns true while the hero has at least one life; false once lives reach 0.
+     *
+     * @return true while the hero has at least one life; false once lives reach 0
+     */
     public boolean isAlive() {
         return lives > 0;
     }

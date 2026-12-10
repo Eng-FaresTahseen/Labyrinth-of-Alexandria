@@ -11,6 +11,8 @@ public class GemCollected extends GameEvent {
     private final int gemsCollected;
 
     /**
+     * Creates a new {@code GemCollected}.
+     *
      * @param gameId        the game
      * @param turn          the turn counter
      * @param lives         the hero's lives after the pick-up (never above the cap of 5)
@@ -22,12 +24,20 @@ public class GemCollected extends GameEvent {
         this.gemsCollected = gemsCollected;
     }
 
-    /** @return the hero's lives after the pick-up */
+    /**
+     * Returns the hero's lives after the pick-up.
+     *
+     * @return the hero's lives after the pick-up
+     */
     public int lives() {
         return lives;
     }
 
-    /** @return the total gems collected so far */
+    /**
+     * Returns the total gems collected so far.
+     *
+     * @return the total gems collected so far
+     */
     public int gemsCollected() {
         return gemsCollected;
     }

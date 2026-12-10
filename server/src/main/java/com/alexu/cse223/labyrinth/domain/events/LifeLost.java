@@ -17,6 +17,8 @@ public class LifeLost extends GameEvent {
     private final Position respawnAt;
 
     /**
+     * Creates a new {@code LifeLost}.
+     *
      * @param gameId    the game
      * @param turn      the turn counter
      * @param cause     ENEMY or WELL; must not be null
@@ -31,17 +33,29 @@ public class LifeLost extends GameEvent {
         this.respawnAt = Objects.requireNonNull(respawnAt, "respawnAt");
     }
 
-    /** @return why the life was lost */
+    /**
+     * Returns why the life was lost.
+     *
+     * @return why the life was lost
+     */
     public LossCause cause() {
         return cause;
     }
 
-    /** @return the hero's lives after this loss; 0 means the game is lost */
+    /**
+     * Returns the hero's lives after this loss; 0 means the game is lost.
+     *
+     * @return the hero's lives after this loss; 0 means the game is lost
+     */
     public int livesLeft() {
         return livesLeft;
     }
 
-    /** @return the cell the hero respawned on */
+    /**
+     * Returns the cell the hero respawned on.
+     *
+     * @return the cell the hero respawned on
+     */
     public Position respawnAt() {
         return respawnAt;
     }

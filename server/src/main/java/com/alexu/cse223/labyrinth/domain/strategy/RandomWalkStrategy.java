@@ -18,12 +18,20 @@ import com.alexu.cse223.labyrinth.domain.model.Position;
 @Component
 public class RandomWalkStrategy implements EnemyMovementStrategy {
 
+    /** Creates the RandomWalkStrategy with its default settings; it keeps no state outside its own fields. */
+    public RandomWalkStrategy() {
+    }
+
     /** Level id used in requests and in {@code SessionConfig}. */
     public static final String LEVEL_ID = "easy";
 
     private static final LevelDescriptor DESCRIPTOR = new LevelDescriptor(LEVEL_ID, "Easy", 2);
 
-    /** @return the "easy" descriptor: display name "Easy", 2 enemies */
+    /**
+     * Returns the "easy" descriptor: display name "Easy", 2 enemies.
+     *
+     * @return the "easy" descriptor: display name "Easy", 2 enemies
+     */
     @Override
     public LevelDescriptor levelDescriptor() {
         return DESCRIPTOR;

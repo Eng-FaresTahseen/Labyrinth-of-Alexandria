@@ -74,17 +74,29 @@ public class Maze {
         this.exits = Collections.unmodifiableList(foundExits);
     }
 
-    /** @return the maze id, used by the catalogue to find the template */
+    /**
+     * Returns the maze id, used by the catalogue to find the template.
+     *
+     * @return the maze id, used by the catalogue to find the template
+     */
     public String id() {
         return id;
     }
 
-    /** @return the number of columns (W) */
+    /**
+     * Returns the number of columns (W).
+     *
+     * @return the number of columns (W)
+     */
     public int width() {
         return width;
     }
 
-    /** @return the number of rows (H) */
+    /**
+     * Returns the number of rows (H).
+     *
+     * @return the number of rows (H)
+     */
     public int height() {
         return height;
     }
@@ -188,6 +200,11 @@ public class Maze {
         return new Maze(id, cells, loopholePairs);
     }
 
+    /**
+     * Returns the entrance cell; an alias of {@code entrance()} kept for callers that prefer the longer name.
+     *
+     * @return the single ENTRANCE cell where the hero starts and respawns
+     */
     public Position entrancePosition() {
         return entrance;
     }

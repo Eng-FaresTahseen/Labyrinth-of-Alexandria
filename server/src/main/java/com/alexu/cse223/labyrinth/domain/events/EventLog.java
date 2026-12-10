@@ -14,6 +14,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public class EventLog implements GameEventListener {
 
+    /** Creates the EventLog with its default settings; it keeps no state outside its own fields. */
+    public EventLog() {
+    }
+
     private final Map<String, List<GameEvent>> entries = new ConcurrentHashMap<>();
 
     /**

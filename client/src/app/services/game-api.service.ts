@@ -1,3 +1,8 @@
+/*
+ * GameApiService (model access / HTTP only)
+ * One method per REST endpoint, each returning a typed Observable. It holds no state:
+ * GameStore keeps the game. Errors are normalised to ErrorBody by core/error.interceptor.ts.
+ */
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -13,53 +18,53 @@ import {
   TurnResult,
 } from '../models';
 
-/**
- * GameApiService (MODEL ACCESS, HTTP only).
- * One method per REST endpoint, each returns a typed Observable.
- * It keeps no state, decides no rule and never retries; errors go through the error interceptor.
- */
 @Injectable({ providedIn: 'root' })
 export class GameApiService {
   private readonly http = inject(HttpClient);
+  private readonly base = environment.apiBaseUrl;
 
+  /** GET /mazes */
   getMazes(): Observable<MazeSummary[]> {
-    return this.http.get<MazeSummary[]>(`${environment.apiBaseUrl}/mazes`);
+    return this.http.get<MazeSummary[]>(`${this.base}/mazes`);
   }
 
+  /** GET /levels */
   getLevels(): Observable<Level[]> {
-    return this.http.get<Level[]>(`${environment.apiBaseUrl}/levels`);
+    return this.http.get<Level[]>(`${this.base}/levels`);
   }
 
+  /** POST /games (the seed is optional and must be a number or absent). */
   startGame(request: StartGameRequest): Observable<GameState> {
-    // seed is omitted (not null, not '') when the caller does not give one.
-    const { seed, ...rest } = request;
-    const body: StartGameRequest = seed === undefined ? rest : { ...rest, seed };
-    return this.http.post<GameState>(`${environment.apiBaseUrl}/games`, body);
+    return this.http.post<GameState>(`${this.base}/games`, request);
   }
 
+  /** GET /games/{id} */
   getGame(id: string): Observable<GameState> {
     return this.http.get<GameState>(this.gameUrl(id));
   }
 
+  /** POST /games/{id}/moves */
   move(id: string, direction: Direction): Observable<TurnResult> {
     const body: MoveRequest = { direction };
     return this.http.post<TurnResult>(`${this.gameUrl(id)}/moves`, body);
   }
 
-  /** Only for the one-time restore after a page reload; a move answer already carries the HUD. */
+  /** GET /games/{id}/hud (used after a start or a page reload; moves already carry the HUD). */
   getHud(id: string): Observable<Hud> {
     return this.http.get<Hud>(`${this.gameUrl(id)}/hud`);
   }
 
+  /** POST /games/{id}/restart (same id, maze, level and seed). */
   restart(id: string): Observable<GameState> {
     return this.http.post<GameState>(`${this.gameUrl(id)}/restart`, null);
   }
 
+  /** DELETE /games/{id} */
   deleteGame(id: string): Observable<void> {
     return this.http.delete<void>(this.gameUrl(id));
   }
 
   private gameUrl(id: string): string {
-    return `${environment.apiBaseUrl}/games/${encodeURIComponent(id)}`;
+    return `${this.base}/games/${encodeURIComponent(id)}`;
   }
 }
