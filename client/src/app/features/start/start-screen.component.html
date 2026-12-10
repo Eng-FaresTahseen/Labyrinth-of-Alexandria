@@ -105,7 +105,7 @@
       <p class="note" data-testid="seed-note">The seed must be a whole number, for example 42.</p>
     }
 
-    @if (loadError() ?? startError() ?? store.error(); as message) {
+    @if (loadError() ?? store.error(); as message) {
       <p class="note" role="alert" data-testid="message">
         {{ message }}
         @if (loadError()) {

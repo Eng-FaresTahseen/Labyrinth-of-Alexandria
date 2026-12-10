@@ -21,6 +21,9 @@ const game: GameState = {
   score: null,
 };
 
+const sprites = (cell: Element) =>
+  Array.from(cell.querySelectorAll('img.sprite'), (img) => img.getAttribute('src'));
+
 describe('GameBoardComponent', () => {
   let state: ReturnType<typeof signal<GameState | null>>;
   let fixture: ComponentFixture<GameBoardComponent>;
@@ -42,8 +45,9 @@ describe('GameBoardComponent', () => {
 
     expect(heroCell.getAttribute('aria-label')).toBe('entrance, hero');
     expect(enemyCell.getAttribute('aria-label')).toBe('floor, enemy over gem');
-    expect(enemyCell.textContent.trim()).toBe('X');
-    expect(gemCell.textContent.trim()).toBe('◆');
+    expect(sprites(heroCell)).toEqual(['sprites/hero.svg']);
+    expect(sprites(enemyCell)).toEqual(['sprites/gem.svg', 'sprites/enemy.svg']);
+    expect(sprites(gemCell)).toEqual(['sprites/gem.svg']);
     expect(fixture.nativeElement.querySelectorAll('[role="gridcell"]').length).toBe(12);
   });
 

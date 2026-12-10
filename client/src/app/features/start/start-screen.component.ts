@@ -40,7 +40,6 @@ export class StartScreenComponent {
   readonly loadError = signal<string | null>(null);
   readonly showCredits = signal(false); // true while the credits panel is open
   readonly starting = signal(false); // true while POST /games runs
-  readonly startError = signal<string | null>(null);
 
   readonly credits: { title: string; lines: string[] }[] = [
     { title: 'Team', lines: ['Fares Tahseen', 'Abdelrahman Mohamed', 'Mohamed Hamed', 'Mohamed Saber', 'Youssef Mohamed'] },
@@ -95,7 +94,7 @@ export class StartScreenComponent {
       });
   }
 
-  start(): void {
+  async start(): Promise<void> {
     if (!this.canStart()) return;
     const seedText = this.seedText().trim();
     const request: StartGameRequest = {
@@ -106,21 +105,13 @@ export class StartScreenComponent {
       ...(seedText === '' ? {} : { seed: Number(seedText) }),
     };
     this.starting.set(true);
-    this.startError.set(null);
-    this.store
-      .start(request)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        // The game id lives in the URL: open /game/:id with the id the server gave.
-        next: (game) => {
-          this.starting.set(false);
-          void this.router.navigate(['/game', game.gameId]);
-        },
-        error: (e: unknown) => {
-          this.starting.set(false);
-          this.startError.set(messageOf(e));
-        },
-      });
+    // The store resolves to the new game's id, or null after putting the server's message in store.error.
+    const id = await this.store.start(request);
+    this.starting.set(false);
+    // The game id lives in the URL: open /game/:id with the id the server gave.
+    if (id !== null) {
+      await this.router.navigate(['/game', id]);
+    }
   }
 
   /** First key or click: lift the gate, play the rock hit and say the title.

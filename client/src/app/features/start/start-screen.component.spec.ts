@@ -22,7 +22,7 @@ describe('StartScreenComponent', () => {
   const error = signal<string | null>(null);
   const busy = signal(false);
   const load = vi.fn<() => Observable<StartOptions>>();
-  const start = vi.fn<(request: StartGameRequest) => Observable<GameState>>();
+  const start = vi.fn<(request: StartGameRequest) => Promise<string | null>>();
   const navigate = vi.fn<(commands: unknown[]) => Promise<boolean>>();
 
   beforeEach(() => {
@@ -34,7 +34,7 @@ describe('StartScreenComponent', () => {
 
   function setup(options: Observable<StartOptions> = of({ mazes, levels })): ComponentFixture<StartScreenComponent> {
     load.mockReset().mockReturnValue(options);
-    start.mockReset().mockReturnValue(of({ gameId: 'g1' } as GameState));
+    start.mockReset().mockResolvedValue('g1');
     navigate.mockReset().mockResolvedValue(true);
     state.set(null);
     error.set(null);
@@ -93,7 +93,7 @@ describe('StartScreenComponent', () => {
 
   it('keeps Start disabled while the request runs', () => {
     const f = setup();
-    start.mockReturnValue(new Subject<GameState>());
+    start.mockReturnValue(new Promise<string | null>(() => undefined));
     startButton(f).click();
     f.detectChanges();
     expect(startButton(f).disabled).toBe(true);
@@ -141,9 +141,10 @@ describe('StartScreenComponent', () => {
     });
   });
 
-  it('opens /game/:id with the id the server answered', () => {
+  it('opens /game/:id with the id the server answered', async () => {
     const f = setup();
     startButton(f).click();
+    await f.whenStable();
     f.detectChanges();
     expect(navigate).toHaveBeenCalledWith(['/game', 'g1']);
   });
@@ -168,10 +169,14 @@ describe('StartScreenComponent', () => {
     expect(startButton(f).disabled).toBe(true);
   });
 
-  it("shows the server's message when it refuses the start, and does not navigate", () => {
+  it("shows the server's message when it refuses the start, and does not navigate", async () => {
     const f = setup();
-    start.mockReturnValue(throwError(() => ({ message: 'Unknown maze: nope' })));
+    start.mockImplementation(async () => {
+      error.set('Unknown maze: nope');
+      return null;
+    });
     startButton(f).click();
+    await f.whenStable();
     f.detectChanges();
     expect(navigate).not.toHaveBeenCalled();
     expect(startButton(f).disabled).toBe(false);
