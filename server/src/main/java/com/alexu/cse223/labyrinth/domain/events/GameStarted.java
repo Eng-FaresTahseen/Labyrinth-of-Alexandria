@@ -19,8 +19,6 @@ public class GameStarted extends GameEvent {
     private final String levelId;
 
     /**
-     * Creates a new {@code GameStarted}.
-     *
      * @param gameId  the game
      * @param turn    the turn counter, 0 at the start
      * @param lives   the hero's starting lives
@@ -37,38 +35,22 @@ public class GameStarted extends GameEvent {
         this.levelId = Objects.requireNonNull(levelId, "levelId");
     }
 
-    /**
-     * Returns the hero's lives at the start.
-     *
-     * @return the hero's lives at the start
-     */
+    /** @return the hero's lives at the start */
     public int lives() {
         return lives;
     }
 
-    /**
-     * Returns the hero's starting position.
-     *
-     * @return the hero's starting position
-     */
+    /** @return the hero's starting position */
     public Position hero() {
         return hero;
     }
 
-    /**
-     * Returns an unmodifiable list of the EXIT positions, in maze order.
-     *
-     * @return an unmodifiable list of the EXIT positions, in maze order
-     */
+    /** @return an unmodifiable list of the EXIT positions, in maze order */
     public List<Position> exits() {
         return exits;
     }
 
-    /**
-     * Returns the id of the level the game plays on.
-     *
-     * @return the id of the level the game plays on
-     */
+    /** @return the id of the level the game plays on */
     public String levelId() {
         return levelId;
     }

@@ -26,10 +26,6 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class HudProjector implements GameEventListener {
 
-    /** Creates the HudProjector with its default settings; it keeps no state outside its own fields. */
-    public HudProjector() {
-    }
-
     private static final String[] COMPASS_8 = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
     private final Map<String, HudState> states = new ConcurrentHashMap<>();

@@ -7,11 +7,7 @@ package com.alexu.cse223.labyrinth.domain.model;
  */
 public class UnknownLevelException extends RuntimeException {
 
-	/**
-	 * Creates a new {@code UnknownLevelException}.
-	 *
-	 * @param levelId the unknown level id; it appears in the message
-	 */
+	/** @param levelId the unknown level id; it appears in the message */
     public UnknownLevelException(String levelId) {
         super("Unknown level: " + levelId);
     }

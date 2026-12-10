@@ -21,20 +21,10 @@ public record Position(int x, int y) {
         return new Position(x + d.dx(), y + d.dy());
     }
 
-    /**
-     * Returns the row of this cell.
-     *
-     * @return the row index, the same value as {@code y()}
-     */
     public int row() {
         return y;
     }
 
-    /**
-     * Returns the column of this cell.
-     *
-     * @return the column index, the same value as {@code x()}
-     */
     public int column() {
         return x;
     }

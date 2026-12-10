@@ -7,11 +7,7 @@ package com.alexu.cse223.labyrinth.domain.model;
  */
 public class IllegalMoveException extends RuntimeException {
 
-	/**
-	 * Creates a new {@code IllegalMoveException}.
-	 *
-	 * @param message why the move was rejected
-	 */
+	/** @param message why the move was rejected */
     public IllegalMoveException(String message) {
         super(message);
     }

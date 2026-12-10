@@ -7,11 +7,7 @@ package com.alexu.cse223.labyrinth.domain.model;
  */
 public class GameFinishedException extends RuntimeException {
 
-	/**
-	 * Creates a new {@code GameFinishedException}.
-	 *
-	 * @param gameId the finished game; it appears in the message
-	 */
+	/** @param gameId the finished game; it appears in the message */
     public GameFinishedException(String gameId) {
         super("Game already finished: " + gameId);
     }

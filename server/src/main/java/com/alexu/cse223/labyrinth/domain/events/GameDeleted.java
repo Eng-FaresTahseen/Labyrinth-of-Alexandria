@@ -8,8 +8,6 @@ package com.alexu.cse223.labyrinth.domain.events;
 public class GameDeleted extends GameEvent {
 
     /**
-     * Creates a new {@code GameDeleted}.
-     *
      * @param gameId the deleted game
      * @param turn   the turn counter at the moment of deletion
      */

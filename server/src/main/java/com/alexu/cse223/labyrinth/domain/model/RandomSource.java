@@ -16,10 +16,6 @@ public interface RandomSource {
 	 */
     int nextInt(int bound);
 
-    /**
-     * Returns a value in [0, 1).
-     *
-     * @return a value in [0, 1)
-     */
+    /** @return a value in [0, 1) */
     double nextDouble();
 }

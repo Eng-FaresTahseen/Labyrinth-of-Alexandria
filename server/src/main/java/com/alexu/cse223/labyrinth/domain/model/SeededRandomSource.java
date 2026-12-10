@@ -11,11 +11,7 @@ public class SeededRandomSource implements RandomSource {
 
     private final Random random;
 
-    /**
-     * Creates a new {@code SeededRandomSource}.
-     *
-     * @param seed the seed; two instances built with the same seed produce the same sequence
-     */
+    /** @param seed the seed; two instances built with the same seed produce the same sequence */
     public SeededRandomSource(long seed) {
         this.random = new Random(seed);
     }

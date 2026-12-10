@@ -22,10 +22,6 @@ import com.alexu.cse223.labyrinth.domain.model.Position;
  */
 public class MazeValidator {
 
-    /** Creates the MazeValidator with its default settings; it keeps no state outside its own fields. */
-    public MazeValidator() {
-    }
-
     /**
      * Validates the structure and playability of a maze.
      *

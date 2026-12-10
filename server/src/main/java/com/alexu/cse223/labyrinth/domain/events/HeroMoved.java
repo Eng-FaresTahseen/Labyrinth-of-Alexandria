@@ -16,8 +16,6 @@ public class HeroMoved extends GameEvent {
     private final Position to;
 
     /**
-     * Creates a new {@code HeroMoved}.
-     *
      * @param gameId the game
      * @param turn   the turn counter after the move
      * @param from   the cell the hero left; must not be null
@@ -30,20 +28,12 @@ public class HeroMoved extends GameEvent {
         this.to = Objects.requireNonNull(to, "to");
     }
 
-    /**
-     * Returns the cell the hero left.
-     *
-     * @return the cell the hero left
-     */
+    /** @return the cell the hero left */
     public Position from() {
         return from;
     }
 
-    /**
-     * Returns the cell the hero entered.
-     *
-     * @return the cell the hero entered
-     */
+    /** @return the cell the hero entered */
     public Position to() {
         return to;
     }

@@ -22,8 +22,6 @@ public class CatalogueController {
     private final DtoMapper mapper;
 
     /**
-     * Creates a new {@code CatalogueController}.
-     *
      * @param facade the domain facade
      * @param mapper DTO assembler
      */
@@ -32,21 +30,13 @@ public class CatalogueController {
         this.mapper = mapper;
     }
 
-    /**
-     * Lists every maze the player can choose (id, name, width, height).
-     *
-     * @return 200 and every maze (id, name, width, height)
-     */
+    /** @return 200 and every maze (id, name, width, height) */
     @GetMapping("/mazes")
     public List<MazeSummaryDto> mazes() {
         return facade.listMazes().stream().map(mapper::toDto).toList();
     }
 
-    /**
-     * Lists every difficulty level the player can choose (id, display name, enemy count).
-     *
-     * @return 200 and every level (id, display name, enemy count)
-     */
+    /** @return 200 and every level (id, display name, enemy count) */
     @GetMapping("/levels")
     public List<LevelDto> levels() {
         return facade.listLevels().stream().map(mapper::toDto).toList();

@@ -32,11 +32,7 @@ import java.util.List;
 @Configuration
 public class AppConfig {
 
-    /**
-     * Returns UTC system clock; tests replace it with {@code Clock.fixed(..)}.
-     *
-     * @return UTC system clock; tests replace it with {@code Clock.fixed(..)}
-     */
+    /** @return UTC system clock; tests replace it with {@code Clock.fixed(..)} */
     @Bean
     public Clock clock() {
         return Clock.systemUTC();
@@ -53,8 +49,6 @@ public class AppConfig {
     }
 
     /**
-     * Exposes the maze catalogue that the singleton registry owns.
-     *
      * @param registry the game registry, which owns the catalogue
      * @return the maze catalogue owned by the registry
      */
@@ -64,8 +58,6 @@ public class AppConfig {
     }
 
     /**
-     * Builds the level-to-strategy registry from every strategy bean, so a new level needs no change here.
-     *
      * @param all every {@code @Component} strategy found by component scanning
      * @return registry of strategies keyed by level id
      */
@@ -74,31 +66,19 @@ public class AppConfig {
         return new StrategyRegistry(all);
     }
 
-    /**
-     * Returns the factory that creates enemies and gems.
-     *
-     * @return the factory that creates enemies and gems
-     */
+    /** @return the factory that creates enemies and gems */
     @Bean
     public InhabitantFactory inhabitantFactory() {
         return new DefaultInhabitantFactory();
     }
 
-    /**
-     * Returns HUD observer.
-     *
-     * @return HUD observer
-     */
+    /** @return HUD observer */
     @Bean
     public HudProjector hudProjector() {
         return new HudProjector();
     }
 
-    /**
-     * Returns event history observer.
-     *
-     * @return event history observer
-     */
+    /** @return event history observer */
     @Bean
     public EventLog eventLog() {
         return new EventLog();
@@ -120,8 +100,6 @@ public class AppConfig {
     }
 
     /**
-     * Creates the resolver that applies cell effects.
-     *
      * @param clock time source for {@code finish(WON, now)} on an exit
      * @return the cell effect resolver
      */
@@ -131,8 +109,6 @@ public class AppConfig {
     }
 
     /**
-     * Creates the spawner that places new gems.
-     *
      * @param inhabitants creates the spawned gems (D6)
      * @return the gem spawner
      */
@@ -142,8 +118,6 @@ public class AppConfig {
     }
 
     /**
-     * Creates the single stateless engine shared by all games.
-     *
      * @param bus       event bus
      * @param resolver  cell effects
      * @param spawner   gem spawner
@@ -156,8 +130,6 @@ public class AppConfig {
     }
 
     /**
-     * Wires the facade, the only domain entry point used by the controllers.
-     *
      * @param registry       game repository
      * @param catalogue      maze catalogue
      * @param inhabitants    inhabitant factory

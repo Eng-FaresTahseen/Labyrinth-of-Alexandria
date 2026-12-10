@@ -29,10 +29,6 @@ import com.alexu.cse223.labyrinth.domain.model.Position;
 @Component
 public class BfsPathFinder {
 
-    /** Creates the BfsPathFinder with its default settings; it keeps no state outside its own fields. */
-    public BfsPathFinder() {
-    }
-
     /**
      * Finds a shortest path that may cross any cell that is not a WALL (the rule the hero
      * follows, and the one {@code MazeValidator} needs).

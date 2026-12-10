@@ -5,7 +5,6 @@ import java.util.Objects;
 
 import org.springframework.stereotype.Component;
 
-import com.alexu.cse223.labyrinth.domain.model.CellType;
 import com.alexu.cse223.labyrinth.domain.model.EnemyMovementStrategy;
 import com.alexu.cse223.labyrinth.domain.model.LevelDescriptor;
 import com.alexu.cse223.labyrinth.domain.model.MovementContext;
@@ -13,8 +12,9 @@ import com.alexu.cse223.labyrinth.domain.model.Position;
 
 /**
  * Hard level: the enemy hunts the hero through the maze. Every turn it recomputes a BFS shortest
- * path over FLOOR cells (plus the hero's own cell) and takes the first step. It never uses
- * randomness.
+ * path over free FLOOR cells to the hero and takes the first step. When the hero cannot be
+ * reached (she is on a safe cell, or in a part of the maze the enemy cannot enter) it wanders
+ * instead of freezing (D26).
  *
  * <p>Owner: Role 3 (Strategies) · UML: diagram 06</p>
  */
@@ -27,6 +27,7 @@ public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
     private static final LevelDescriptor DESCRIPTOR = new LevelDescriptor(LEVEL_ID, "Hard", 4);
 
     private final BfsPathFinder pathFinder;
+    private final RandomWalkStrategy wander = new RandomWalkStrategy();
 
     /**
      * Creates a new {@code ShortestPathChaseStrategy}.
@@ -49,25 +50,42 @@ public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
     }
 
     /**
-     * Runs a BFS from {@code from} to the hero's cell through FLOOR cells and the hero's cell,
-     * then steps to the second cell of the path if that step is legal (FLOOR and not held by
-     * another enemy). The enemy stays put when no path exists, when the hero is already on its
-     * own cell, or when the step is blocked. In particular, when the hero stands on the
-     * ENTRANCE (which is not FLOOR) the enemy walks up to the cell next to it and waits there.
+     * Takes the first step of a BFS shortest path to the hero, recomputed on every call.
+     *
+     * <ol>
+     *   <li>If the hero already stands on this enemy's cell the enemy stays put (no random draw).</li>
+     *   <li>If the hero is out of reach (she stands on the ENTRANCE or a LOOPHOLE, which no enemy
+     *       may enter, see {@link MovementContext#heroIsHuntable()}), the enemy wanders like the
+     *       Easy level. This is what stops four hunters from besieging the ENTRANCE and trapping
+     *       the hero there after every respawn (D26).</li>
+     *   <li>Otherwise it searches a path over free FLOOR cells, treating the other enemies as
+     *       obstacles, so a hunter goes round a blocked friend instead of freezing behind it.</li>
+     *   <li>If no such path exists (the hero is in a part of the maze this enemy can never reach,
+     *       for example behind a well or a loophole, or the corridor is completely blocked), the
+     *       enemy wanders like the Easy level instead of standing still for the rest of the game.</li>
+     * </ol>
+     *
+     * <p>Randomness is drawn only in the two wandering cases, and only through {@code ctx.random()},
+     * so a seeded game still replays identically.
      *
      * @param from the enemy's current position
-     * @param ctx  the maze, hero position and cells of the other enemies
-     * @return the next cell on the shortest path, or {@code from}
+     * @param ctx  the maze, hero position, cells of the other enemies and the game's random source
+     * @return a legal neighbour of {@code from}, or {@code from} when the enemy cannot move at all
      */
     @Override
     public Position nextPosition(Position from, MovementContext ctx) {
         Position hero = ctx.heroPosition();
-        List<Position> path = pathFinder.shortestPath(ctx.maze(), from, hero,
-                p -> p.equals(hero) || ctx.maze().cellAt(p) == CellType.FLOOR);
-        if (path.size() < 2) {
+        if (from.equals(hero)) {
             return from;
         }
-        Position step = path.get(1);
-        return ctx.legalNeighbours(from).contains(step) ? step : from;
+        if (!ctx.heroIsHuntable()) {
+            return wander.nextPosition(from, ctx);
+        }
+        List<Position> path = pathFinder.shortestPath(ctx.maze(), from, hero,
+                p -> ctx.isEnemyGround(p) && !ctx.occupied().contains(p));
+        if (path.size() >= 2 && ctx.legalNeighbours(from).contains(path.get(1))) {
+            return path.get(1);
+        }
+        return wander.nextPosition(from, ctx);
     }
 }

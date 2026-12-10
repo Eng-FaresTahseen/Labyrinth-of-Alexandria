@@ -31,8 +31,6 @@ public class GameController {
     private final DtoMapper mapper;
 
     /**
-     * Creates a new {@code GameController}.
-     *
      * @param facade the domain facade
      * @param mapper DTO assembler
      */

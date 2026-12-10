@@ -16,8 +16,6 @@ public class GameEnded extends GameEvent {
     private final Score score;
 
     /**
-     * Creates a new {@code GameEnded}.
-     *
      * @param gameId the game
      * @param turn   the turn counter
      * @param status WON or LOST; must not be null
@@ -30,20 +28,12 @@ public class GameEnded extends GameEvent {
         this.score = Objects.requireNonNull(score, "score");
     }
 
-    /**
-     * Returns WON or LOST.
-     *
-     * @return WON or LOST
-     */
+    /** @return WON or LOST */
     public GameStatus status() {
         return status;
     }
 
-    /**
-     * Returns the final score.
-     *
-     * @return the final score
-     */
+    /** @return the final score */
     public Score score() {
         return score;
     }

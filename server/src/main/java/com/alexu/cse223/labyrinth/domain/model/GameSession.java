@@ -255,6 +255,17 @@ public class GameSession {
     }
 
     /**
+     * Sends every enemy back to its spawn cell. The engine calls this after each life the hero
+     * loses, so that she does not respawn on the ENTRANCE straight into the enemies that just
+     * caught her (D27). Does nothing to the hero, the gems or the turn counter.
+     */
+    public void returnEnemiesHome() {
+        for (Enemy e : enemies) {
+            e.returnHome();
+        }
+    }
+
+    /**
      * Puts a gem on the board. It does not check the gem limit or whether the cell is free:
      * {@code GemSpawner} decides that before calling.
      *
