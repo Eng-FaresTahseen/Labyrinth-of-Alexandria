@@ -46,6 +46,23 @@ export interface GameEnded {
   payload: EventPayloadBase & { status: 'WON' | 'LOST'; score: Score };
 }
 
+/** Lifecycle event: never inside a move answer, modelled for the complete domain-event union. */
+export interface GameStarted {
+  type: 'GameStarted';
+  payload: EventPayloadBase & {
+    lives: number;
+    hero: Position;
+    exits: Position[];
+    levelId: string;
+  };
+}
+
+/** Lifecycle event: never inside a move answer. */
+export interface GameDeleted {
+  type: 'GameDeleted';
+  payload: EventPayloadBase;
+}
+
 /** Discriminated union on `type`: the compiler knows the payload of each event. */
 export type GameEvent =
   | HeroMoved
@@ -54,4 +71,6 @@ export type GameEvent =
   | GemSpawned
   | TeleportedThroughLoophole
   | TurnCompleted
-  | GameEnded;
+  | GameEnded
+  | GameStarted
+  | GameDeleted;

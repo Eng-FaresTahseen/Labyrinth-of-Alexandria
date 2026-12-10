@@ -9,3 +9,4 @@ export * from './level';
 export * from './maze-summary';
 export * from './error-body';
 export * from './start-game-request';
+export * from './move-request';
