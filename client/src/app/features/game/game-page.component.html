@@ -2,7 +2,7 @@
   <main class="page">
     <header class="top">
       <h1>The Labyrinth of Alexandria</h1>
-      <p class="meta">{{ game.playerName }} · level {{ game.levelId }}</p>
+      <p class="meta">{{ game.playerName }} <span class="level">{{ game.levelId }}</span></p>
     </header>
 
     <div class="layout">
@@ -20,5 +20,5 @@
     <app-game-over />
   </main>
 } @else {
-  <p class="loading">Loading game…</p>
+  <p class="loading" role="status"><img src="sprites/hero.svg" alt="" />Loading game…</p>
 }

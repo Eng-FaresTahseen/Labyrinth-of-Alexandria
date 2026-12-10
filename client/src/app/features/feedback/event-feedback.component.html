@@ -1,10 +1,11 @@
-<section class="feedback" aria-label="Last turn" aria-live="polite">
-  <h2>Last turn</h2>
-  @for (message of messages(); track message.key) {
-    <p class="message" [class.danger]="message.kind === 'danger'" [class.good]="message.kind === 'good'" data-testid="message">
-      {{ message.text }}
-    </p>
-  } @empty {
-    <p class="quiet">Nothing special happened.</p>
+<ul class="feedback" aria-live="polite" aria-label="Game events">
+  @for (item of items(); track item.key) {
+    <li
+      class="item"
+      [class.shake]="item.animation === 'shake'"
+      [class.flash]="item.animation === 'flash'"
+    >
+      {{ item.message }}
+    </li>
   }
-</section>
+</ul>

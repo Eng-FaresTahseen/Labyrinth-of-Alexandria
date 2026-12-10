@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
-import { GamePageComponent } from './features/game/game-page.component';
 import { StartScreenComponent } from './features/start/start-screen.component';
+import { GamePageComponent } from './features/game/game-page.component';
 
 export const routes: Routes = [
   { path: '', component: StartScreenComponent },
