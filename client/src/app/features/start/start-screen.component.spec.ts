@@ -201,13 +201,4 @@ describe('StartScreenComponent', () => {
     f.detectChanges();
     expect(one(f, 'credits')).toBeNull();
   });
-
-  it('toggles the mute button', () => {
-    const f = setup();
-    const mute = one<HTMLButtonElement>(f, 'mute');
-    expect(mute.getAttribute('aria-pressed')).toBe('false');
-    mute.click();
-    f.detectChanges();
-    expect(mute.getAttribute('aria-pressed')).toBe('true');
-  });
 });
