@@ -107,4 +107,13 @@ class GreedyChaseStrategyTest {
         assertEquals(from, new GreedyChaseStrategy(0)
                 .nextPosition(from, ctx(boxedIn(), new Position(3, 4), NO_RANDOMNESS)));
     }
+
+    @Test
+    void heroOnEntrance_inRange_enemyWandersInsteadOfWaiting() { // D26
+        Maze maze = TestMazes.openRoom8x8();
+        // the hero is 1 step away but on the ENTRANCE (1,1): random walk, not a greedy step
+        Position from = new Position(2, 1);
+        assertEquals(new Position(3, 1),
+                strategy.nextPosition(from, ctx(maze, maze.entrance(), new FixedRandomSource(0.99))));
+    }
 }

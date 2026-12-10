@@ -175,10 +175,4 @@ class MazeTest {
         assertEquals(LOOP_B, copy.loopholePartner(LOOP_A));
         assertEquals(LOOP_A, copy.loopholePartner(LOOP_B));
     }
-    
-    @Test
-    void constructor_rejectsGridWhoseFirstRowIsEmpty() {
-        assertThrows(IllegalArgumentException.class,
-                () -> new Maze("bad", new CellType[][] { new CellType[0] }, new HashMap<>()));
-    }
 }

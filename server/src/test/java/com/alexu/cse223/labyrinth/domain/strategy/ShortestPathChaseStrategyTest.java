@@ -1,5 +1,7 @@
 package com.alexu.cse223.labyrinth.domain.strategy;
 
+import com.alexu.cse223.labyrinth.testsupport.FixedRandomSource;
+
 import static com.alexu.cse223.labyrinth.domain.strategy.StrategyTestSupport.NO_RANDOMNESS;
 import static com.alexu.cse223.labyrinth.domain.strategy.StrategyTestSupport.boxedIn;
 import static com.alexu.cse223.labyrinth.domain.strategy.StrategyTestSupport.ctx;
@@ -88,39 +90,64 @@ class ShortestPathChaseStrategyTest {
     }
 
     @Test
-    void heroOnEntrance_enemyWaitsNextToIt() {
+    void heroOnEntrance_enemyWandersInsteadOfBesiegingIt() { // D26
         Maze maze = TestMazes.openRoom8x8();
         Position entrance = maze.entrance(); // (1,1)
-        Position enemy = new Position(5, 5);
-        for (int i = 0; i < 20; i++) {
-            enemy = strategy.nextPosition(enemy, ctx(maze, entrance, NO_RANDOMNESS));
-        }
-        assertEquals(1, enemy.manhattanTo(entrance), "it ends up next to the ENTRANCE...");
-        assertEquals(enemy, strategy.nextPosition(enemy, ctx(maze, entrance, NO_RANDOMNESS)),
-                "...and stays there, because the ENTRANCE is not FLOOR");
+        Position nextToEntrance = new Position(2, 1);
+        // the ENTRANCE is a safe cell: the hunter does not wait next to it, it random-walks
+        // (legal neighbours of (2,1) in order UP, DOWN, LEFT, RIGHT: DOWN (2,2), RIGHT (3,1))
+        assertEquals(new Position(2, 2),
+                strategy.nextPosition(nextToEntrance, ctx(maze, entrance, new FixedRandomSource(0.0))));
+        assertEquals(new Position(3, 1),
+                strategy.nextPosition(nextToEntrance, ctx(maze, entrance, new FixedRandomSource(0.99))));
     }
 
     @Test
-    void unreachableHero_enemyStaysPut() {
+    void heroOnLoophole_enemyWanders() { // D26
+        Maze maze = TestMazes.fromRows("loophole-room",
+                "########",
+                "#S....L#",
+                "#......#",
+                "#L....E#",
+                "########");
+        Position hero = new Position(6, 1); // on a loophole
+        assertEquals(new Position(5, 2),
+                strategy.nextPosition(new Position(5, 1), ctx(maze, hero, new FixedRandomSource(0.0))));
+    }
+
+    @Test
+    void unreachableHero_enemyWandersInsteadOfFreezing() {
         Maze maze = TestMazes.fromRows("walled-off",
                 "#########",
                 "#S.#....#",
                 "#..#..E.#",
                 "#########");
         Position from = new Position(5, 1);
-        assertEquals(from, strategy.nextPosition(from, ctx(maze, new Position(2, 1), NO_RANDOMNESS)));
+        Position next = strategy.nextPosition(from, ctx(maze, new Position(2, 1), new FixedRandomSource(0.0)));
+        assertEquals(new Position(5, 2), next, "first legal neighbour (DOWN) for the draw 0.0");
     }
 
     @Test
-    void blockedByAnotherEnemy_staysPut() {
+    void blockedByAnotherEnemy_inACorridor_stepsBackInsteadOfFreezing() {
         Maze maze = TestMazes.fromRows("corridor",
                 "#########",
                 "#S......#",
                 "#########");
-        // hero at (7,1), enemy at (3,1), a friend stands on (4,1) in the one-cell-wide corridor
+        // hero at (7,1), enemy at (3,1), a friend stands on (4,1) in the one-cell-wide corridor:
+        // no free path exists, so it wanders; its only legal neighbour is LEFT (2,1)
         Position from = new Position(3, 1);
-        assertEquals(from, strategy.nextPosition(from,
-                ctx(maze, new Position(7, 1), NO_RANDOMNESS, new Position(4, 1))));
+        assertEquals(new Position(2, 1), strategy.nextPosition(from,
+                ctx(maze, new Position(7, 1), new FixedRandomSource(0.0), new Position(4, 1))));
+    }
+
+    @Test
+    void blockedByAnotherEnemy_inARoom_goesRoundIt() {
+        Maze maze = TestMazes.openRoom8x8();
+        // hero at (5,3), enemy at (3,3), a friend on (4,3): the free shortest path goes round it
+        Position next = strategy.nextPosition(new Position(3, 3),
+                ctx(maze, new Position(5, 3), NO_RANDOMNESS, new Position(4, 3)));
+        assertEquals(1, next.manhattanTo(new Position(3, 3)));
+        assertTrue(!next.equals(new Position(4, 3)) && maze.cellAt(next) == CellType.FLOOR);
     }
 
     @Test
