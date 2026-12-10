@@ -18,6 +18,8 @@ import com.alexu.cse223.labyrinth.domain.model.RandomSource;
  */
 public class DefaultInhabitantFactory implements InhabitantFactory {
 
+    private static final int MIN_ENEMY_ENTRANCE_DISTANCE = 4;
+
     /** {@inheritDoc} */
     @Override
     public List<Enemy> createEnemies(Maze maze, LevelDescriptor level, RandomSource random) {
@@ -31,16 +33,20 @@ public class DefaultInhabitantFactory implements InhabitantFactory {
         }
 
         Position entrance = maze.entrancePosition();
+        List<Position> floorPositions = maze.freeFloorCells();
         List<Position> availablePositions = new ArrayList<>();
-        for (Position position : maze.freeFloorCells()) {
-            if (!isWithinEntranceRadius(position, entrance)) {
+        for (Position position : floorPositions) {
+            if (position.manhattanTo(entrance) >= MIN_ENEMY_ENTRANCE_DISTANCE) {
                 availablePositions.add(position);
             }
         }
         if (enemyCount > availablePositions.size()) {
+            availablePositions = floorPositions;
+        }
+        if (enemyCount > availablePositions.size()) {
             throw new IllegalArgumentException(
                     "Level requires " + enemyCount + " enemies, but the maze has only "
-                            + availablePositions.size() + " free FLOOR cells outside the entrance radius");
+                            + availablePositions.size() + " free FLOOR cells");
         }
 
         List<Enemy> enemies = new ArrayList<>(enemyCount);
@@ -50,12 +56,6 @@ public class DefaultInhabitantFactory implements InhabitantFactory {
             enemies.add(new Enemy(id, position));
         }
         return List.copyOf(enemies);
-    }
-
-    private boolean isWithinEntranceRadius(Position position, Position entrance) {
-        long rowDifference = position.row() - entrance.row();
-        long columnDifference = position.column() - entrance.column();
-        return rowDifference * rowDifference + columnDifference * columnDifference <= 9;
     }
 
     /** {@inheritDoc} */
