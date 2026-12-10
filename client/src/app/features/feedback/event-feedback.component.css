@@ -1,0 +1,47 @@
+.feedback {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 1.5rem;
+}
+
+.item {
+  padding: 0.25rem 0.5rem;
+  margin-bottom: 0.25rem;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+/* Decoration only: the game works without these animations. */
+.shake {
+  animation: shake 0.4s;
+}
+
+.flash {
+  animation: flash 0.6s;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes flash {
+  0%,
+  100% {
+    background: rgba(0, 0, 0, 0.06);
+  }
+  50% {
+    background: #fff3a0;
+  }
+}
