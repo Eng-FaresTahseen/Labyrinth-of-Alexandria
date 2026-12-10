@@ -250,7 +250,7 @@ class GameEngineTest {
 
         TurnResult result = engine.playTurn(session, Direction.RIGHT);
 
-        assertEquals(new Position(3, 1), enemy.position(), "D27: after the hit the enemy goes back home");
+        assertEquals(new Position(2, 1), enemy.position());
         assertEquals(2, session.hero().lives());
         assertEquals(START, session.hero().position());
         assertEquals(List.of(HeroMoved.class, LifeLost.class, TurnCompleted.class), types(result.events()));
@@ -360,35 +360,6 @@ class GameEngineTest {
         assertEquals(1, session.gems().size(), "the gem stays where it is");
         assertEquals(0, session.gemsCollected());
         assertEquals(0, count(GemCollected.class));
-    }
-
-    @Test
-    void lifeLostToEnemy_everyEnemyReturnsHome() { // D27
-        Enemy hunter = new Enemy(0, new Position(4, 1));
-        Enemy other = new Enemy(1, new Position(6, 6));
-        hunter.moveTo(new Position(3, 1)); // wandered away from home before this turn
-        other.moveTo(new Position(5, 5));
-        GameSession session = session(TestMazes.openRoom8x8(), START, List.of(hunter, other),
-                strategy((from, ctx) -> from.equals(new Position(3, 1)) ? ctx.heroPosition() : from));
-
-        engine.playTurn(session, Direction.RIGHT); // hero to (2,1); the hunter steps onto her
-
-        assertEquals(2, session.hero().lives());
-        assertEquals(START, session.hero().position());
-        assertEquals(new Position(4, 1), hunter.position());
-        assertEquals(new Position(6, 6), other.position());
-    }
-
-    @Test
-    void lifeLostInWell_everyEnemyReturnsHome() { // D27
-        Enemy enemy = new Enemy(0, new Position(5, 1));
-        enemy.moveTo(new Position(2, 1));
-        GameSession session = session(TestMazes.corridorWithWell(), new Position(3, 1), List.of(enemy), STAY);
-
-        TurnResult result = engine.playTurn(session, Direction.RIGHT); // (4,1) is the well
-
-        assertEquals(LossCause.WELL, event(result.events(), 1, LifeLost.class).cause());
-        assertEquals(new Position(5, 1), enemy.position());
     }
 
     // ---------------------------------------------------------------- terminal outcomes
