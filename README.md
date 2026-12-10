@@ -4,11 +4,14 @@ CSE 223: Programming II. A maze-escape game built with Spring Boot (REST) and An
 
 ## Build and run
 
-Run the backend and client in separate terminals from the repository root:
+Requirements: JDK 17 or newer, Node.js 20.19+ (or 22.12+). Maven is not needed: the project ships
+the Maven wrapper. Run the backend and client in separate terminals from the repository root:
 
-1. `cd server && mvn spring-boot:run` — starts the API at `http://localhost:8080`.
+1. `cd server && ./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`) — starts the API at `http://localhost:8080`.
 2. `cd client && npm install && npm start` — starts the client at `http://localhost:4200`.
-3. `cd server && mvn test` — runs the backend test suite.
+3. `cd server && ./mvnw test` — runs the backend tests; the JaCoCo report is written to `server/target/site/jacoco/index.html`.
+
+Javadoc: `cd server && ./mvnw javadoc:javadoc` (output in `server/target/reports/apidocs`).
 
 ## Design
 - UML diagrams and design documents: [`docs/uml`](docs/uml/README.md)
@@ -48,6 +51,11 @@ containing its `gameId`, turn, and event-specific data. The event names include 
   the HUD after a page reload, not for polling.
 - Games are held in memory; a game id from before a server restart may return `404`.
 - The API allows cross-origin requests from `http://localhost:4200`.
+- The whole maze is visible (no fog-of-war). The compass points along the straight line to the nearest exit.
+- Enemies only stand on FLOOR cells, so the ENTRANCE and the loophole cells are safe. While the hero stands
+  on one, Medium and Hard enemies wander instead of waiting next to her (D26).
+- After every lost life (enemy or well) all enemies go back to their spawn cells (D27), and enemies spawn
+  at least 6 steps from the entrance (D28). See `docs/uml/design-decisions.md`.
 
 ## Video
 _TODO: link._
