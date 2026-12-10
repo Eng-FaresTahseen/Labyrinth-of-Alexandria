@@ -1,0 +1,48 @@
+@if (state(); as game) {
+  <section class="board-panel" aria-label="Game board">
+    <div
+      class="board"
+      role="grid"
+      [attr.aria-rowcount]="game.height"
+      [attr.aria-colcount]="game.width"
+      [style.grid-template-columns]="'repeat(' + game.width + ', minmax(0, 1fr))'"
+      [style.aspect-ratio]="game.width + ' / ' + game.height"
+    >
+      @for (row of board(); track $index; let y = $index) {
+        @for (cell of row; track $index; let x = $index) {
+          <div
+            class="cell"
+            [class.wall]="cell.terrain === '#'"
+            [class.floor]="cell.terrain === '.'"
+            [class.entrance]="cell.terrain === 'S'"
+            [class.exit]="cell.terrain === 'E'"
+            [class.well]="cell.terrain === 'O'"
+            [class.loophole]="cell.terrain === 'L'"
+            [class.occupied]="cell.marker !== ''"
+            role="gridcell"
+            [attr.aria-label]="cell.description"
+            [attr.data-testid]="'cell-' + x + '-' + y"
+          >
+            @if (cell.marker) {
+              <span class="marker" aria-hidden="true">{{ cell.marker }}</span>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <ul class="legend" aria-label="Board legend">
+      <li><span class="swatch wall" aria-hidden="true"></span> Wall</li>
+      <li><span class="swatch floor" aria-hidden="true"></span> Floor</li>
+      <li><span class="swatch entrance" aria-hidden="true">S</span> Entrance</li>
+      <li><span class="swatch exit" aria-hidden="true">E</span> Exit</li>
+      <li><span class="swatch well" aria-hidden="true">O</span> Well</li>
+      <li><span class="swatch loophole" aria-hidden="true">L</span> Loophole</li>
+      <li><span class="swatch hero" aria-hidden="true">H</span> Hero</li>
+      <li><span class="swatch enemy" aria-hidden="true">X</span> Enemy</li>
+      <li><span class="swatch gem" aria-hidden="true">◆</span> Gem</li>
+    </ul>
+  </section>
+} @else {
+  <p class="empty">No game board</p>
+}
