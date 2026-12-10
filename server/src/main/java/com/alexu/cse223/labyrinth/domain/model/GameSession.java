@@ -70,47 +70,27 @@ public class GameSession {
         this.startedAt = Objects.requireNonNull(startedAt, "startedAt");
     }
 
-    /**
-     * Returns the game id.
-     *
-     * @return the game id
-     */
+    /** @return the game id */
     public String id() {
         return id;
     }
 
-    /**
-     * Returns the player's name.
-     *
-     * @return the player's name
-     */
+    /** @return the player's name */
     public String playerName() {
         return playerName;
     }
 
-    /**
-     * Returns the settings fixed at creation, including the resolved seed.
-     *
-     * @return the settings fixed at creation, including the resolved seed
-     */
+    /** @return the settings fixed at creation, including the resolved seed */
     public SessionConfig config() {
         return config;
     }
 
-    /**
-     * Returns this game's own maze copy.
-     *
-     * @return this game's own maze copy
-     */
+    /** @return this game's own maze copy */
     public Maze maze() {
         return maze;
     }
 
-    /**
-     * Returns the live hero object; only the engine should change it.
-     *
-     * @return the live hero object; only the engine should change it
-     */
+    /** @return the live hero object; only the engine should change it */
     public Hero hero() {
         return hero;
     }
@@ -125,83 +105,47 @@ public class GameSession {
         return Collections.unmodifiableList(enemies);
     }
 
-    /**
-     * Returns an unmodifiable view of the gems currently on the board, oldest first.
-     *
-     * @return an unmodifiable view of the gems currently on the board, oldest first
-     */
+    /** @return an unmodifiable view of the gems currently on the board, oldest first */
     public List<Gem> gems() {
         return Collections.unmodifiableList(gems);
     }
 
-    /**
-     * Returns the movement strategy chosen when the game was created.
-     *
-     * @return the movement strategy chosen when the game was created
-     */
+    /** @return the movement strategy chosen when the game was created */
     public EnemyMovementStrategy strategy() {
         return strategy;
     }
 
-    /**
-     * Returns this game's random source; the only allowed source of randomness.
-     *
-     * @return this game's random source; the only allowed source of randomness
-     */
+    /** @return this game's random source; the only allowed source of randomness */
     public RandomSource random() {
         return random;
     }
 
-    /**
-     * Returns IN_PROGRESS, WON or LOST.
-     *
-     * @return IN_PROGRESS, WON or LOST
-     */
+    /** @return IN_PROGRESS, WON or LOST */
     public GameStatus status() {
         return status;
     }
 
-    /**
-     * Returns the number of turns played; rejected moves do not count.
-     *
-     * @return the number of turns played; rejected moves do not count
-     */
+    /** @return the number of turns played; rejected moves do not count */
     public int turn() {
         return turn;
     }
 
-    /**
-     * Returns the number of gems the hero has picked up.
-     *
-     * @return the number of gems the hero has picked up
-     */
+    /** @return the number of gems the hero has picked up */
     public int gemsCollected() {
         return gemsCollected;
     }
 
-    /**
-     * Returns the moment the game was built.
-     *
-     * @return the moment the game was built
-     */
+    /** @return the moment the game was built */
     public Instant startedAt() {
         return startedAt;
     }
 
-    /**
-     * Returns the moment the game ended, or empty while it is IN_PROGRESS.
-     *
-     * @return the moment the game ended, or empty while it is IN_PROGRESS
-     */
+    /** @return the moment the game ended, or empty while it is IN_PROGRESS */
     public Optional<Instant> endedAt() {
         return Optional.ofNullable(endedAt);
     }
 
-    /**
-     * Returns true once the status is WON or LOST; such a game accepts no more moves.
-     *
-     * @return true once the status is WON or LOST; such a game accepts no more moves
-     */
+    /** @return true once the status is WON or LOST; such a game accepts no more moves */
     public boolean isFinished() {
         return status != GameStatus.IN_PROGRESS;
     }
@@ -252,17 +196,6 @@ public class GameSession {
             result.add(e.position());
         }
         return result;
-    }
-
-    /**
-     * Sends every enemy back to its spawn cell. The engine calls this after each life the hero
-     * loses, so that she does not respawn on the ENTRANCE straight into the enemies that just
-     * caught her (D27). Does nothing to the hero, the gems or the turn counter.
-     */
-    public void returnEnemiesHome() {
-        for (Enemy e : enemies) {
-            e.returnHome();
-        }
     }
 
     /**

@@ -50,21 +50,13 @@ public class GreedyChaseStrategy implements EnemyMovementStrategy {
         this.sensingRadius = sensingRadius;
     }
 
-    /**
-     * Returns the "medium" descriptor: display name "Medium", 3 enemies.
-     *
-     * @return the "medium" descriptor: display name "Medium", 3 enemies
-     */
+    /** @return the "medium" descriptor: display name "Medium", 3 enemies */
     @Override
     public LevelDescriptor levelDescriptor() {
         return DESCRIPTOR;
     }
 
-    /**
-     * Returns the sensing radius in Manhattan distance.
-     *
-     * @return the sensing radius in Manhattan distance
-     */
+    /** @return the sensing radius in Manhattan distance */
     public int sensingRadius() {
         return sensingRadius;
     }
@@ -72,9 +64,7 @@ public class GreedyChaseStrategy implements EnemyMovementStrategy {
     /**
      * If {@code from.manhattanTo(hero) <= sensingRadius}, returns the legal neighbour with the
      * smallest Manhattan distance to the hero (ties go to the first in the order UP, DOWN, LEFT,
-     * RIGHT) and draws no random number. Otherwise delegates to a random walk. The hero is also
-     * treated as out of sense while she stands on a cell no enemy may enter (the ENTRANCE or a
-     * LOOPHOLE): the enemy then wanders instead of waiting next to her (D26).
+     * RIGHT) and draws no random number. Otherwise delegates to a random walk.
      *
      * @param from the enemy's current position
      * @param ctx  the maze, hero position, cells of the other enemies and the random source
@@ -83,7 +73,7 @@ public class GreedyChaseStrategy implements EnemyMovementStrategy {
     @Override
     public Position nextPosition(Position from, MovementContext ctx) {
         Position hero = ctx.heroPosition();
-        if (from.manhattanTo(hero) > sensingRadius || !ctx.heroIsHuntable()) {
+        if (from.manhattanTo(hero) > sensingRadius) {
             return fallback.nextPosition(from, ctx);
         }
         List<Position> legal = ctx.legalNeighbours(from);

@@ -105,12 +105,11 @@ public class GameEngine {
      *       anything is changed or published.</li>
      *   <li>Moves the hero, counts the turn and publishes {@code HeroMoved}.</li>
      *   <li>Asks the resolver for the destination's effect, once, and publishes its events in order.
-     *       If that won the game, the turn ends here. If it cost a life, every enemy goes back to
-     *       its spawn cell (D27).</li>
+     *       If that won the game, the turn ends here.</li>
      *   <li>If the hero has no lives left, finishes the game as LOST and ends the turn.</li>
      *   <li>Moves every enemy in session list order using {@code session.strategy()}.</li>
-     *   <li>If an enemy now stands on the hero, takes a life, respawns her and sends every enemy
-     *       back to its spawn cell (D27); at zero lives the game is LOST and the turn ends.</li>
+     *   <li>If an enemy now stands on the hero, takes a life and respawns her; at zero lives the
+     *       game is LOST and the turn ends.</li>
      *   <li>Attempts a gem spawn, then publishes {@code TurnCompleted}.</li>
      * </ol>
      *
@@ -152,13 +151,8 @@ public class GameEngine {
         emit(events, new HeroMoved(session.id(), session.turn(), from, target));
 
         // Step 3: the destination takes effect (once; a teleport never calls the resolver again).
-        boolean lostLifeOnCell = false;
         for (GameEvent event : cellEffects.apply(session, target)) {
             emit(events, event);
-            lostLifeOnCell |= event instanceof LifeLost;
-        }
-        if (lostLifeOnCell) {
-            session.returnEnemiesHome(); // D27: a fresh start after every lost life
         }
         if (session.isFinished()) {
             return resultOf(session, events); // the resolver won the game: enemies never move
@@ -178,7 +172,6 @@ public class GameEngine {
             Position entrance = maze.entrance();
             hero.loseLife();
             hero.respawnAt(entrance);
-            session.returnEnemiesHome(); // D27
             emit(events, new LifeLost(session.id(), session.turn(), LossCause.ENEMY, hero.lives(), entrance));
             if (!hero.isAlive()) {
                 finishAsLost(session, events);
