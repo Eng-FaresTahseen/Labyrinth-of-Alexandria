@@ -6,7 +6,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Read-only input of a strategy. legalNeighbours(): FLOOR only, not occupied by another enemy (D2).
+ * Read-only input of a strategy. legalNeighbours(): FLOOR only, not occupied by another enemy (D2);
+ * heroIsHuntable(): false while the hero stands on a cell enemies cannot enter (D26).
  *
  * <p>Owner: Role 3 (Strategies) · UML: diagram 06</p>
  * 
@@ -42,12 +43,34 @@ public record MovementContext(Maze maze, Position heroPosition, Set<Position> oc
         List<Position> legal = new ArrayList<>(Direction.values().length);
         for (Direction d : Direction.values()) { // declaration order: UP, DOWN, LEFT, RIGHT
             Position next = from.step(d);
-            if (maze.isInside(next)
-                    && maze.cellAt(next) == CellType.FLOOR
-                    && !occupied.contains(next)) {
+            if (isEnemyGround(next) && !occupied.contains(next)) {
                 legal.add(next);
             }
         }
         return legal;
+    }
+
+    /**
+     * Tells whether an enemy may ever stand on {@code p}, ignoring where the other enemies are.
+     * Only FLOOR cells inside the grid qualify (D2): WALL, WELL, LOOPHOLE, ENTRANCE and EXIT never do.
+     *
+     * @param p the cell to test; may lie outside the grid (then the answer is {@code false})
+     * @return {@code true} if {@code p} is a FLOOR cell inside the maze
+     * @throws NullPointerException if {@code p} is null
+     */
+    public boolean isEnemyGround(Position p) {
+        return maze.isInside(p) && maze.cellAt(p) == CellType.FLOOR;
+    }
+
+    /**
+     * Tells whether the hero can be caught where she stands now. She is out of reach while she
+     * stands on a cell no enemy may enter: the ENTRANCE (where she respawns) or a LOOPHOLE she has
+     * just arrived on. Chasing strategies wander instead of hunting her then, so the enemies do not
+     * besiege the safe cell and trap her on it (D26).
+     *
+     * @return {@code true} if the hero stands on a FLOOR cell
+     */
+    public boolean heroIsHuntable() {
+        return isEnemyGround(heroPosition);
     }
 }
