@@ -1,7 +1,5 @@
 package com.alexu.cse223.labyrinth.domain.strategy;
 
-import com.alexu.cse223.labyrinth.testsupport.FixedRandomSource;
-
 import static com.alexu.cse223.labyrinth.domain.strategy.StrategyTestSupport.NO_RANDOMNESS;
 import static com.alexu.cse223.labyrinth.domain.strategy.StrategyTestSupport.boxedIn;
 import static com.alexu.cse223.labyrinth.domain.strategy.StrategyTestSupport.ctx;
@@ -90,20 +88,24 @@ class ShortestPathChaseStrategyTest {
     }
 
     @Test
-    void heroOnEntrance_enemyWandersInsteadOfBesiegingIt() { // D26
-        Maze maze = TestMazes.openRoom8x8();
-        Position entrance = maze.entrance(); // (1,1)
-        Position nextToEntrance = new Position(2, 1);
-        // the ENTRANCE is a safe cell: the hunter does not wait next to it, it random-walks
-        // (legal neighbours of (2,1) in order UP, DOWN, LEFT, RIGHT: DOWN (2,2), RIGHT (3,1))
-        assertEquals(new Position(2, 2),
-                strategy.nextPosition(nextToEntrance, ctx(maze, entrance, new FixedRandomSource(0.0))));
-        assertEquals(new Position(3, 1),
-                strategy.nextPosition(nextToEntrance, ctx(maze, entrance, new FixedRandomSource(0.99))));
+    void isDeterministic() { // D28: the start of every Hard game can be checked for solvability
+        assertTrue(strategy.isDeterministic());
     }
 
     @Test
-    void heroOnLoophole_enemyWanders() { // D26
+    void heroOnEntrance_enemyPatrolsInsteadOfBesiegingIt() { // D26, D28
+        Maze maze = TestMazes.openRoom8x8();
+        Position entrance = maze.entrance(); // (1,1)
+        Position nextToEntrance = new Position(2, 1);
+        // the ENTRANCE is a safe cell: the hunter does not wait next to it, it patrols. Its free
+        // neighbours in order UP, DOWN, LEFT, RIGHT are (2,2) and (3,1); the fixed rule picks (3,1).
+        // NO_RANDOMNESS fails the test if the strategy draws a random number.
+        assertEquals(new Position(3, 1),
+                strategy.nextPosition(nextToEntrance, ctx(maze, entrance, NO_RANDOMNESS)));
+    }
+
+    @Test
+    void heroOnLoophole_enemyPatrols() { // D26, D28
         Maze maze = TestMazes.fromRows("loophole-room",
                 "########",
                 "#S....L#",
@@ -112,19 +114,29 @@ class ShortestPathChaseStrategyTest {
                 "########");
         Position hero = new Position(6, 1); // on a loophole
         assertEquals(new Position(5, 2),
-                strategy.nextPosition(new Position(5, 1), ctx(maze, hero, new FixedRandomSource(0.0))));
+                strategy.nextPosition(new Position(5, 1), ctx(maze, hero, NO_RANDOMNESS)));
     }
 
     @Test
-    void unreachableHero_enemyWandersInsteadOfFreezing() {
+    void unreachableHero_enemyPatrolsInsteadOfFreezing() {
         Maze maze = TestMazes.fromRows("walled-off",
                 "#########",
                 "#S.#....#",
                 "#..#..E.#",
                 "#########");
         Position from = new Position(5, 1);
-        Position next = strategy.nextPosition(from, ctx(maze, new Position(2, 1), new FixedRandomSource(0.0)));
-        assertEquals(new Position(5, 2), next, "first legal neighbour (DOWN) for the draw 0.0");
+        Position next = strategy.nextPosition(from, ctx(maze, new Position(2, 1), NO_RANDOMNESS));
+        assertEquals(new Position(4, 1), next, "the fixed patrol rule picks the second free neighbour");
+    }
+
+    @Test
+    void patrol_isRepeatable() {
+        Maze maze = TestMazes.openRoom8x8();
+        Position from = new Position(4, 4);
+        Position first = strategy.nextPosition(from, ctx(maze, maze.entrance(), NO_RANDOMNESS));
+        for (int i = 0; i < 10; i++) {
+            assertEquals(first, strategy.nextPosition(from, ctx(maze, maze.entrance(), NO_RANDOMNESS)));
+        }
     }
 
     @Test
@@ -134,10 +146,10 @@ class ShortestPathChaseStrategyTest {
                 "#S......#",
                 "#########");
         // hero at (7,1), enemy at (3,1), a friend stands on (4,1) in the one-cell-wide corridor:
-        // no free path exists, so it wanders; its only legal neighbour is LEFT (2,1)
+        // no free path exists, so it patrols; its only legal neighbour is LEFT (2,1)
         Position from = new Position(3, 1);
         assertEquals(new Position(2, 1), strategy.nextPosition(from,
-                ctx(maze, new Position(7, 1), new FixedRandomSource(0.0), new Position(4, 1))));
+                ctx(maze, new Position(7, 1), NO_RANDOMNESS, new Position(4, 1))));
     }
 
     @Test
