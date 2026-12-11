@@ -4,7 +4,7 @@
   --sand: #d6bf8e;
   --gold: #e0b84a;
   --papyrus: #efe3c2;
-  /* The host is the measuring box for the board's cell size (see .board). */
+  /* The host is the measuring box for the board's cell size (see .viewport). */
   container-type: inline-size;
   /* Height of the play area; the maze is centred inside it. */
   --stage: 72vh;
@@ -19,15 +19,18 @@
 }
 
 .viewport {
-  position: relative; /* cells measure their offsets from here */
-  display: grid;
-  max-width: 100%;
-  max-height: var(--stage);
-  align-self: center; /* centre the maze vertically in the play area */
-  overflow: auto;
-  overscroll-behavior: contain;
-  scroll-behavior: smooth;
-  scrollbar-color: var(--gold) transparent;
+  /*
+   * Camera window: shows --view-cols x --view-rows cells (set by the template), centred
+   * on the hero. Cells are as big as the play area allows. No scrolling at all: the
+   * rest of the maze stays hidden, so the player navigates with the HUD compass.
+   */
+  --cell: min((100cqi - 6px) / var(--view-cols), (var(--stage) - 6px) / var(--view-rows));
+  position: relative;
+  width: calc(var(--view-cols) * var(--cell));
+  height: calc(var(--view-rows) * var(--cell));
+  box-sizing: content-box;
+  align-self: center; /* centre the window vertically in the play area */
+  overflow: hidden;
   border: 2px solid var(--gold);
   border-radius: 0.4rem;
   background: #101a33;
@@ -35,19 +38,17 @@
 }
 
 .board {
-  /*
-   * Cell size: as big as needed for the maze to fill the space (all of the width or
-   * all of the play-area height, whichever runs out first), but never under 2.25rem.
-   * Only mazes that would go under 2.25rem scroll. --cols/--rows come from the template;
-   * the extra 6px absorb the border and rounding so a fitting maze never shows scrollbars.
-   */
-  --fit: min((100cqi - 6px) / var(--cols), (var(--stage) - 6px) / var(--rows));
-  --cell: max(2.25rem, var(--fit));
   display: grid;
   grid-auto-rows: var(--cell);
   width: max-content;
-  margin: auto; /* centres small mazes without hiding part of big ones */
   background: #8f6d3e;
+  /* Move the whole maze so the camera's top-left cell sits at the window's corner. */
+  transform: translate(
+    calc(var(--cam-x) * var(--cell) * -1),
+    calc(var(--cam-y) * var(--cell) * -1)
+  );
+  transition: transform 160ms ease-out;
+  will-change: transform;
 }
 
 .cell {
@@ -134,5 +135,5 @@ img.swatch {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .viewport { scroll-behavior: auto; }
+  .board { transition: none; }
 }

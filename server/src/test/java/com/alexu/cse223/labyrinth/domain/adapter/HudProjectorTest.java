@@ -10,7 +10,6 @@ import com.alexu.cse223.labyrinth.domain.events.TeleportedThroughLoophole;
 import com.alexu.cse223.labyrinth.domain.events.TurnCompleted;
 import com.alexu.cse223.labyrinth.domain.model.GameNotFoundException;
 import com.alexu.cse223.labyrinth.domain.model.Position;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

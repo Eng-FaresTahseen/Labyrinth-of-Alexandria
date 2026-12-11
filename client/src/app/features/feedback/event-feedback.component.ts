@@ -2,13 +2,15 @@
  * EventFeedbackComponent (VIEW)
  * Shows: short messages for what just happened (enemy hit, well, gem collected, new gem,
  *   loophole), with a shake on LifeLost and a flash on TeleportedThroughLoophole.
+ * Plays a sound when the hero dies (enemy / well) and a longer one on the last life.
  * Reads store signals: GameStore.lastEvents (the events of the last move answer).
  * Forwards user actions: none.
  * It decides no rule: it only translates the server's events into text.
  */
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { GameEvent } from '../../models';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { GameEvent, LifeLost } from '../../models';
 import { GameStore } from '../../services/game.store';
+import { SoundService } from '../../services/sound.service';
 
 /** How many feedback lines are shown at most. */
 const MAX_ITEMS = 5;
@@ -48,6 +50,7 @@ function describe(
 })
 export class EventFeedbackComponent {
   private readonly store = inject(GameStore);
+  private readonly sound = inject(SoundService);
 
   protected readonly items = computed<FeedbackItem[]>(() => {
     const items: FeedbackItem[] = [];
@@ -59,4 +62,18 @@ export class EventFeedbackComponent {
     });
     return items.slice(-MAX_ITEMS);
   });
+
+  constructor() {
+    // Runs once per move answer (lastEvents gets a new array each time).
+    effect(() => {
+      const events = this.store.lastEvents();
+      const death = events.find((e): e is LifeLost => e.type === 'LifeLost');
+      if (death === undefined) return;
+
+      const lost = events.some((e) => e.type === 'GameEnded' && e.payload.status === 'LOST');
+      if (lost) this.sound.gameOver();
+      else if (death.payload.cause === 'WELL') this.sound.wellFall();
+      else this.sound.enemyHit();
+    });
+  }
 }
