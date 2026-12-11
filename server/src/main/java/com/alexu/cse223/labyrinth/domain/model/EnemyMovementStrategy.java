@@ -21,4 +21,15 @@ public interface EnemyMovementStrategy {
      *         if there is no legal move
      */
     Position nextPosition(Position from, MovementContext ctx);
+
+    /**
+     * Tells whether this strategy never draws from {@link MovementContext#random()}, so that an enemy's next
+     * cell depends only on the maze, the hero's cell and the other enemies' cells. A game with a deterministic
+     * strategy can be searched exhaustively, which is how the session builder makes sure a start is winnable.
+     *
+     * @return true if {@link #nextPosition} never uses the random source; false by default
+     */
+    default boolean isDeterministic() {
+        return false;
+    }
 }

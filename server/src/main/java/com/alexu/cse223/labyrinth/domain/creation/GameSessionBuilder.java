@@ -24,11 +24,15 @@ import com.alexu.cse223.labyrinth.domain.strategy.StrategyRegistry;
 public class GameSessionBuilder {
     private static final double DEFAULT_GEM_PROBABILITY = 0.15;
     private static final int DEFAULT_MAX_GEMS = 3;
+    private static final int MIN_ENEMIES = 2;
+    private static final int MAX_PLACEMENT_ATTEMPTS = 400;
 
     private final MazeCatalogue catalogue;
     private final InhabitantFactory inhabitants;
     private final StrategyRegistry strategies;
     private final Clock clock;
+
+    private final SolvabilityChecker solvability = new SolvabilityChecker();
 
     private String playerName;
     private String mazeId;
@@ -177,7 +181,7 @@ public class GameSessionBuilder {
             EnemyMovementStrategy strategy) {
         RandomSource random = new SeededRandomSource(config.seed());
         LevelDescriptor level = strategy.levelDescriptor();
-        List<Enemy> enemies = inhabitants.createEnemies(maze, level, random);
+        List<Enemy> enemies = placeEnemies(maze, level, strategy, random);
         return new GameSession(
                 id,
                 playerName,
@@ -188,6 +192,34 @@ public class GameSessionBuilder {
                 strategy,
                 random,
                 clock.instant());
+    }
+
+    /**
+     * Places the enemies. For a deterministic strategy (the Hard level) the placement is drawn again until
+     * the hero has a safe way to an EXIT (D28), so that every Hard game can be won. The draws come from the
+     * game's own seeded random source, so a seed still gives the same game every time. If no placement of the
+     * full enemy count works, the count is lowered, down to the minimum of two. If nothing works at all (a maze
+     * with no reachable EXIT, say) the very first placement is kept unchanged.
+     */
+    private List<Enemy> placeEnemies(Maze maze, LevelDescriptor level, EnemyMovementStrategy strategy,
+                                     RandomSource random) {
+        List<Enemy> first = inhabitants.createEnemies(maze, level, random);
+        if (!strategy.isDeterministic()) {
+            return first;
+        }
+        if (solvability.hasWinningRoute(maze, first, strategy)) {
+            return first;
+        }
+        for (int count = level.enemyCount(); count >= MIN_ENEMIES; count--) {
+            LevelDescriptor reduced = new LevelDescriptor(level.id(), level.displayName(), count);
+            for (int attempt = 0; attempt < MAX_PLACEMENT_ATTEMPTS; attempt++) {
+                List<Enemy> candidate = inhabitants.createEnemies(maze, reduced, random);
+                if (solvability.hasWinningRoute(maze, candidate, strategy)) {
+                    return candidate;
+                }
+            }
+        }
+        return first;
     }
 
     private static String requireText(String value, String name) {

@@ -13,8 +13,8 @@ import com.alexu.cse223.labyrinth.domain.model.Position;
 /**
  * Hard level: the enemy hunts the hero through the maze. Every turn it recomputes a BFS shortest
  * path over free FLOOR cells to the hero and takes the first step. When the hero cannot be
- * reached (she is on a safe cell, or in a part of the maze the enemy cannot enter) it wanders
- * instead of freezing (D26).
+ * reached (she is on a safe cell, or in a part of the maze the enemy cannot enter) it patrols
+ * instead of freezing (D26). The strategy uses no randomness (D28).
  *
  * <p>Owner: Role 3 (Strategies) · UML: diagram 06</p>
  */
@@ -27,7 +27,6 @@ public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
     private static final LevelDescriptor DESCRIPTOR = new LevelDescriptor(LEVEL_ID, "Hard", 4);
 
     private final BfsPathFinder pathFinder;
-    private final RandomWalkStrategy wander = new RandomWalkStrategy();
 
     /**
      * Creates a new {@code ShortestPathChaseStrategy}.
@@ -53,20 +52,20 @@ public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
      * Takes the first step of a BFS shortest path to the hero, recomputed on every call.
      *
      * <ol>
-     *   <li>If the hero already stands on this enemy's cell the enemy stays put (no random draw).</li>
+     *   <li>If the hero already stands on this enemy's cell the enemy stays put.</li>
      *   <li>If the hero is out of reach (she stands on the ENTRANCE or a LOOPHOLE, which no enemy
-     *       may enter, see {@link MovementContext#heroIsHuntable()}), the enemy wanders like the
-     *       Easy level. This is what stops four hunters from besieging the ENTRANCE and trapping
+     *       may enter, see {@link MovementContext#heroIsHuntable()}), the enemy patrols
+     *       (see {@link #patrol}). This is what stops four hunters from besieging the ENTRANCE and trapping
      *       the hero there after every respawn (D26).</li>
      *   <li>Otherwise it searches a path over free FLOOR cells, treating the other enemies as
      *       obstacles, so a hunter goes round a blocked friend instead of freezing behind it.</li>
      *   <li>If no such path exists (the hero is in a part of the maze this enemy can never reach,
      *       for example behind a well or a loophole, or the corridor is completely blocked), the
-     *       enemy wanders like the Easy level instead of standing still for the rest of the game.</li>
+     *       enemy patrols instead of standing still for the rest of the game.</li>
      * </ol>
      *
-     * <p>Randomness is drawn only in the two wandering cases, and only through {@code ctx.random()},
-     * so a seeded game still replays identically.
+     * <p>No random number is ever drawn: patrolling follows a fixed rule (D28), so the next cell
+     * depends only on the maze, the hero and the other enemies.
      *
      * @param from the enemy's current position
      * @param ctx  the maze, hero position, cells of the other enemies and the game's random source
@@ -79,13 +78,32 @@ public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
             return from;
         }
         if (!ctx.heroIsHuntable()) {
-            return wander.nextPosition(from, ctx);
+            return patrol(from, ctx);
         }
         List<Position> path = pathFinder.shortestPath(ctx.maze(), from, hero,
                 p -> ctx.isEnemyGround(p) && !ctx.occupied().contains(p));
         if (path.size() >= 2 && ctx.legalNeighbours(from).contains(path.get(1))) {
             return path.get(1);
         }
-        return wander.nextPosition(from, ctx);
+        return patrol(from, ctx);
+    }
+
+    @Override
+    public boolean isDeterministic() {
+        return true;
+    }
+
+    /**
+     * Moves an enemy that has nobody to chase (the hero stands on a safe cell, or cannot be reached).
+     * The enemy keeps pacing: it takes one of its free neighbours, picked by a fixed rule that depends only
+     * on its own cell. It never freezes while it can move, and it uses no randomness, so the whole Hard
+     * game stays deterministic and can be checked for solvability before it starts.
+     */
+    private static Position patrol(Position from, MovementContext ctx) {
+        List<Position> legal = ctx.legalNeighbours(from);
+        if (legal.isEmpty()) {
+            return from;
+        }
+        return legal.get(Math.floorMod(from.x() * 31 + from.y() * 17, legal.size()));
     }
 }
