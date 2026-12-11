@@ -1,8 +1,15 @@
 @if (state(); as game) {
   <section class="board-panel" aria-label="Game board">
-    <div class="viewport" #viewport>
+    @if (camera(); as cam) {
+    <div
+      class="viewport"
+      [style.--view-cols]="cam.cols"
+      [style.--view-rows]="cam.rows"
+    >
       <div
         class="board"
+        [style.--cam-x]="cam.x"
+        [style.--cam-y]="cam.y"
         role="grid"
         [attr.aria-rowcount]="game.height"
         [attr.aria-colcount]="game.width"
@@ -38,6 +45,7 @@
         }
       </div>
     </div>
+    }
 
     <ul class="legend" aria-label="Board legend">
       <li><span class="swatch wall" aria-hidden="true"></span> Wall</li>
