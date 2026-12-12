@@ -57,13 +57,13 @@ class ShortestPathChaseStrategyTest {
         // the straight line to the hero is blocked by the wall at x = 3: the enemy must go round it
         Maze maze = TestMazes.fromRows("wall-gap",
                 "########",
-                "#..#..S#",
+                "#.##..S#",
                 "#..#...#",
                 "#......#",
                 "#E######");
         Position enemy = new Position(1, 1);
         Position hero = new Position(4, 1);
-        // greedy would try RIGHT into the wall side; A* goes DOWN along the shortest detour
+        // RIGHT is a wall, so the only way round starts DOWN
         assertEquals(new Position(1, 2), strategy.nextPosition(enemy, ctx(maze, hero, NO_RANDOMNESS)));
     }
 

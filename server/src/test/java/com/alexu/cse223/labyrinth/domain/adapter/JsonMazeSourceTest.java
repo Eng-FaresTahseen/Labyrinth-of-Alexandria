@@ -16,7 +16,7 @@ class JsonMazeSourceTest {
     @Test
     void loadsBothShippedMazes() {
         assertMaze("/mazes/upper-gallery.json", "upper-gallery", 21, 15, 1);
-        assertMaze("/mazes/burial-chambers.json", "burial-chambers", 15, 13, 2);
+        assertMaze("/mazes/burial-chambers.json", "burial-chambers", 31, 21, 2);
     }
 
     private static void assertMaze(
