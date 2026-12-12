@@ -14,10 +14,10 @@ class LegacyTextMazeReaderTest {
     void readGridSkipsCommentLinesAndReturnsRawRows() {
         char[][] grid = new LegacyTextMazeReader().readGrid("/mazes/catacomb-legacy.txt");
 
-        assertEquals(8, grid.length);
-        assertArrayEquals("##########".toCharArray(), grid[0]);
-        assertArrayEquals("#S..#....#".toCharArray(), grid[1]);
-        assertArrayEquals("#.##.###E#".toCharArray(), grid[6]);
+        assertEquals(15, grid.length);
+        assertArrayEquals("#####################".toCharArray(), grid[0]);
+        assertArrayEquals("#S....#....O.......A#".toCharArray(), grid[1]);
+        assertArrayEquals("#A......#..........E#".toCharArray(), grid[13]);
     }
 
     @Test

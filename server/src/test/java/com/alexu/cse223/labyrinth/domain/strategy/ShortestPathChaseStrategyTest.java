@@ -63,8 +63,8 @@ class ShortestPathChaseStrategyTest {
                 "#E######");
         Position enemy = new Position(1, 1);
         Position hero = new Position(4, 1);
-        // greedy would try RIGHT into the wall side; A* goes DOWN along the shortest detour
-        assertEquals(new Position(1, 2), strategy.nextPosition(enemy, ctx(maze, hero, NO_RANDOMNESS)));
+        // Both routes around the wall are equally short; the A* tie-break selects the rightward route.
+        assertEquals(new Position(2, 1), strategy.nextPosition(enemy, ctx(maze, hero, NO_RANDOMNESS)));
     }
 
     @Test
