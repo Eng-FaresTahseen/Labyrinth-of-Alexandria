@@ -45,7 +45,7 @@ eng -> eng : strategy = session.strategy()
 loop for each enemy
 eng -> eng : ctx = MovementContext(maze, hero, occupied, random)
 eng -> str : nextPosition(from, ctx)
-note over str : Resolved ONCE by GameSessionBuilder at game creation\n(Hard -> ShortestPathChaseStrategy). First step of a BFS\nshortest path towards the hero, recomputed every turn.
+note over str : Resolved ONCE by GameSessionBuilder at game creation\n(Hard -> ShortestPathChaseStrategy). First step of an A*\nshortest path towards the hero (within its detection range), recomputed every turn.
 str --> eng : Position
 eng -> eng : enemy.moveTo(position) ; update occupied
 end

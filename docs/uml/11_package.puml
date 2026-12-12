@@ -40,7 +40,7 @@ rectangle "Spring Boot server" as server #F5F5F5 {
       component "LegacyTextMazeAdapter, JsonMazeSource,\nHudProjector" as adapterc
     }
     rectangle "strategy" as strategy #FFFBE6 {
-      component "3 strategy classes,\nStrategyRegistry, BfsPathFinder" as strategyc
+      component "3 strategy classes,\nStrategyRegistry, AStarPathFinder" as strategyc
     }
     rectangle "engine" as engine #FFEBEE {
       component "GameEngine, CellEffectResolver,\nGemSpawner" as enginec

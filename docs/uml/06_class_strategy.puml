@@ -51,11 +51,12 @@ package "domain.strategy (implementations)" #FFFBE6 {
     +nextPosition(from, ctx): Position
   }
   class ShortestPathChaseStrategy <<Hard>> #FFFBE6;line:F9A825 {
-    -pathFinder: BfsPathFinder
+    -pathFinder: AStarPathFinder
+    -detectionRange: int
     --
     +nextPosition(from, ctx): Position
   }
-  class BfsPathFinder #FFFBE6;line:F9A825 {
+  class AStarPathFinder #FFFBE6;line:F9A825 {
     +shortestPath(maze, from, to): List<Position>
   }
 }
@@ -77,8 +78,7 @@ GreedyChaseStrategy ..|> EnemyMovementStrategy
 ShortestPathChaseStrategy ..|> EnemyMovementStrategy
 EnemyMovementStrategy ..> LevelDescriptor : describes its level
 EnemyMovementStrategy ..> MovementContext : reads
-ShortestPathChaseStrategy --> BfsPathFinder
-MazeValidator ..> BfsPathFinder : reuses
+ShortestPathChaseStrategy --> AStarPathFinder
 note bottom of MovementContext
   legalNeighbours(from) returns in-grid neighbours that are
   FLOOR only: it excludes WALL, WELL, LOOPHOLE, ENTRANCE, EXIT
@@ -88,7 +88,7 @@ note bottom of MovementContext
 end note
 note right of ShortestPathChaseStrategy
   If the hero stands on ENTRANCE (unreachable for enemies),
-  BFS targets the hero's cell but the enemy only takes the
+  A* targets the hero's cell but the enemy only takes the
   step if it is legal, so it waits next to ENTRANCE.
 end note
 legend bottom
@@ -96,6 +96,6 @@ legend bottom
 | **Adding a 4th level** | 1. New class in domain.strategy implementing EnemyMovementStrategy (annotated @Component). 2. Spring injects it into the registry's List<...>. No existing class is edited. |
 | **Resolved once** | GameSessionBuilder resolves the strategy at game creation and the session keeps it. GameEngine stays stateless, so concurrent games never overwrite each other's strategy. |
 | **MovementContext** | Built by the engine for each enemy move. Strategies only read it, so they are pure, deterministic and trivially unit-testable. |
-| **Tests without Spring** | new StrategyRegistry(List.of(new RandomWalkStrategy(), new GreedyChaseStrategy(3), new ShortestPathChaseStrategy(new BfsPathFinder()))) |
+| **Tests without Spring** | new StrategyRegistry(List.of(new RandomWalkStrategy(), new GreedyChaseStrategy(3), new ShortestPathChaseStrategy(new AStarPathFinder()))) |
 endlegend
 @enduml
