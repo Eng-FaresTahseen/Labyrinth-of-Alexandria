@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AStarPathFinder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.strategy</a> &gt; <span class="el_source">AStarPathFinder.java</span></div><h1>AStarPathFinder.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.strategy;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
+
+import org.springframework.stereotype.Component;
+
+import com.alexu.cse223.labyrinth.domain.model.Direction;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * A* shortest path on the maze grid with the Manhattan distance as heuristic. Used by
+ * {@link ShortestPathChaseStrategy} so that hunters explore far fewer cells than a plain breadth-first search.
+ *
+ * &lt;p&gt;Every step costs 1 and the Manhattan distance never overestimates, so the path is as short as one found by
+ * a breadth-first search. Ties are broken by the order cells were discovered (neighbours UP, DOWN, LEFT, RIGHT),
+ * so the same input always gives the same path (needed for seeded replay).&lt;/p&gt;
+ */
+@Component
+public class AStarPathFinder {
+
+    /** Creates a stateless path finder. */
+<span class="fc" id="L28">    public AStarPathFinder() {</span>
+<span class="fc" id="L29">    }</span>
+
+    /**
+     * Finds a shortest path that may cross any walkable cell.
+     *
+     * @param maze the maze; must not be null
+     * @param from the start cell
+     * @param to   the target cell
+     * @return the path including both ends, or an empty list when unreachable
+     */
+    public List&lt;Position&gt; shortestPath(Maze maze, Position from, Position to) {
+<span class="fc" id="L40">        Objects.requireNonNull(maze, &quot;maze&quot;);</span>
+<span class="fc" id="L41">        return shortestPath(maze, from, to, maze::isWalkable);</span>
+    }
+
+    /**
+     * Finds a shortest path where every cell entered after {@code from} (including {@code to})
+     * must satisfy {@code passable}.
+     *
+     * @param maze     the maze; must not be null
+     * @param from     the start cell
+     * @param to       the target cell
+     * @param passable decides whether a cell may be entered
+     * @return the path including both ends ({@code [from]} if equal), or an empty list when
+     *         {@code to} is unreachable or either cell lies outside the grid
+     */
+    public List&lt;Position&gt; shortestPath(Maze maze, Position from, Position to,
+                                       Predicate&lt;Position&gt; passable) {
+<span class="fc" id="L57">        Objects.requireNonNull(maze, &quot;maze&quot;);</span>
+<span class="fc" id="L58">        Objects.requireNonNull(from, &quot;from&quot;);</span>
+<span class="fc" id="L59">        Objects.requireNonNull(to, &quot;to&quot;);</span>
+<span class="fc" id="L60">        Objects.requireNonNull(passable, &quot;passable&quot;);</span>
+<span class="fc bfc" id="L61" title="All 4 branches covered.">        if (!maze.isInside(from) || !maze.isInside(to)) {</span>
+<span class="fc" id="L62">            return List.of();</span>
+        }
+
+<span class="fc" id="L65">        int w = maze.width();</span>
+<span class="fc" id="L66">        int cells = w * maze.height();</span>
+<span class="fc" id="L67">        int[] g = new int[cells];</span>
+<span class="fc" id="L68">        Arrays.fill(g, Integer.MAX_VALUE);</span>
+<span class="fc" id="L69">        int[] previous = new int[cells];</span>
+<span class="fc" id="L70">        long[] heap = new long[Math.max(16, cells)];</span>
+<span class="fc" id="L71">        int size = 0;</span>
+<span class="fc" id="L72">        int goal = to.y() * w + to.x();</span>
+<span class="fc" id="L73">        int start = from.y() * w + from.x();</span>
+<span class="fc" id="L74">        int order = 0;</span>
+<span class="fc" id="L75">        g[start] = 0;</span>
+<span class="fc" id="L76">        previous[start] = -1;</span>
+<span class="fc" id="L77">        size = push(heap, size, key(from.manhattanTo(to), from.manhattanTo(to), order++, start));</span>
+
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        while (size &gt; 0) {</span>
+<span class="fc" id="L80">            long top = heap[0];</span>
+<span class="fc" id="L81">            size = pop(heap, size);</span>
+<span class="fc" id="L82">            int id = (int) (top &amp; 0xFFFF);</span>
+<span class="fc" id="L83">            int cost = g[id];</span>
+<span class="fc" id="L84">            int h = (int) ((top &gt;&gt;&gt; 32) &amp; 0xFFFF);</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            if ((int) (top &gt;&gt;&gt; 48) != cost + h) {</span>
+<span class="fc" id="L86">                continue; // stale entry: a cheaper way to this cell was found later</span>
+            }
+<span class="fc bfc" id="L88" title="All 2 branches covered.">            if (id == goal) {</span>
+<span class="fc" id="L89">                return rebuild(previous, goal, w);</span>
+            }
+<span class="fc" id="L91">            Position pos = new Position(id % w, id / w);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">            for (Direction d : Direction.values()) {</span>
+<span class="fc" id="L93">                Position next = pos.step(d);</span>
+<span class="fc bfc" id="L94" title="All 4 branches covered.">                if (!maze.isInside(next) || !passable.test(next)) {</span>
+<span class="fc" id="L95">                    continue;</span>
+                }
+<span class="fc" id="L97">                int nid = next.y() * w + next.x();</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">                if (cost + 1 &lt; g[nid]) {</span>
+<span class="fc" id="L99">                    g[nid] = cost + 1;</span>
+<span class="fc" id="L100">                    previous[nid] = id;</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">                    if (size == heap.length) {</span>
+<span class="nc" id="L102">                        heap = Arrays.copyOf(heap, size * 2);</span>
+                    }
+<span class="fc" id="L104">                    int nh = next.manhattanTo(to);</span>
+<span class="fc" id="L105">                    size = push(heap, size, key(cost + 1 + nh, nh, order++, nid));</span>
+                }
+            }
+<span class="fc" id="L108">        }</span>
+<span class="fc" id="L109">        return List.of();</span>
+    }
+
+    /** Packs f (16 bits), h (16 bits), discovery order (16 bits) and cell id (16 bits) so that smaller sorts first. */
+    private static long key(int f, int h, int order, int id) {
+<span class="fc" id="L114">        return ((long) f &lt;&lt; 48) | ((long) h &lt;&lt; 32) | ((long) (order &amp; 0xFFFF) &lt;&lt; 16) | id;</span>
+    }
+
+    private static int push(long[] heap, int size, long value) {
+<span class="fc" id="L118">        int i = size;</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        while (i &gt; 0) {</span>
+<span class="fc" id="L120">            int parent = (i - 1) &gt;&gt;&gt; 1;</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">            if (heap[parent] &lt;= value) {</span>
+<span class="fc" id="L122">                break;</span>
+            }
+<span class="fc" id="L124">            heap[i] = heap[parent];</span>
+<span class="fc" id="L125">            i = parent;</span>
+<span class="fc" id="L126">        }</span>
+<span class="fc" id="L127">        heap[i] = value;</span>
+<span class="fc" id="L128">        return size + 1;</span>
+    }
+
+    private static int pop(long[] heap, int size) {
+<span class="fc" id="L132">        size--;</span>
+<span class="fc" id="L133">        long last = heap[size];</span>
+<span class="fc" id="L134">        int i = 0;</span>
+        while (true) {
+<span class="fc" id="L136">            int child = 2 * i + 1;</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">            if (child &gt;= size) {</span>
+<span class="fc" id="L138">                break;</span>
+            }
+<span class="fc bfc" id="L140" title="All 4 branches covered.">            if (child + 1 &lt; size &amp;&amp; heap[child + 1] &lt; heap[child]) {</span>
+<span class="fc" id="L141">                child++;</span>
+            }
+<span class="fc bfc" id="L143" title="All 2 branches covered.">            if (heap[child] &gt;= last) {</span>
+<span class="fc" id="L144">                break;</span>
+            }
+<span class="fc" id="L146">            heap[i] = heap[child];</span>
+<span class="fc" id="L147">            i = child;</span>
+<span class="fc" id="L148">        }</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        if (size &gt; 0) {</span>
+<span class="fc" id="L150">            heap[i] = last;</span>
+        }
+<span class="fc" id="L152">        return size;</span>
+    }
+
+    private static List&lt;Position&gt; rebuild(int[] previous, int goal, int w) {
+<span class="fc" id="L156">        List&lt;Position&gt; path = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        for (int id = goal; id != -1; id = previous[id]) {</span>
+<span class="fc" id="L158">            path.add(new Position(id % w, id / w));</span>
+        }
+<span class="fc" id="L160">        Collections.reverse(path);</span>
+<span class="fc" id="L161">        return path;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

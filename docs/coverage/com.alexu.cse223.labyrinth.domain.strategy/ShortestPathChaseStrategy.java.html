@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ShortestPathChaseStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.strategy</a> &gt; <span class="el_source">ShortestPathChaseStrategy.java</span></div><h1>ShortestPathChaseStrategy.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.strategy;
+
+import java.util.List;
+import java.util.Objects;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import com.alexu.cse223.labyrinth.domain.model.EnemyMovementStrategy;
+import com.alexu.cse223.labyrinth.domain.model.LevelDescriptor;
+import com.alexu.cse223.labyrinth.domain.model.MovementContext;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * Hard level: the enemy hunts the hero through the maze. Every turn it recomputes an A* shortest
+ * path over free FLOOR cells to the hero and takes the first step, but only while the hero is within its
+ * detection range ({@value #DEFAULT_DETECTION_RANGE} cells by default); farther away it patrols. When the hero cannot be
+ * reached (she is on a safe cell, or in a part of the maze the enemy cannot enter) it patrols
+ * instead of freezing (D26). The strategy uses no randomness (D28).
+ *
+ * &lt;p&gt;Owner: Role 3 (Strategies) · UML: diagram 06&lt;/p&gt;
+ */
+@Component
+public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
+
+    /** Level id used in requests and in {@code SessionConfig}. */
+    public static final String LEVEL_ID = &quot;hard&quot;;
+
+<span class="fc" id="L29">    private static final LevelDescriptor DESCRIPTOR = new LevelDescriptor(LEVEL_ID, &quot;Hard&quot;, 4);</span>
+
+    /** Default detection range: how many cells away (Manhattan distance) an enemy notices the hero. */
+    public static final int DEFAULT_DETECTION_RANGE = 8;
+
+    private final AStarPathFinder pathFinder;
+    private final int detectionRange;
+
+    /**
+     * Creates a new {@code ShortestPathChaseStrategy}.
+     *
+     * @param pathFinder the A* implementation to use; must not be null
+     * @throws NullPointerException if {@code pathFinder} is null
+     */
+    @Autowired
+    public ShortestPathChaseStrategy(AStarPathFinder pathFinder) {
+<span class="fc" id="L45">        this(pathFinder, DEFAULT_DETECTION_RANGE);</span>
+<span class="fc" id="L46">    }</span>
+
+    /**
+     * Creates a strategy whose enemies only hunt a hero within {@code detectionRange} cells.
+     *
+     * @param pathFinder     the A* implementation to use; must not be null
+     * @param detectionRange Manhattan distance within which the hero is detected; use
+     *                       {@link Integer#MAX_VALUE} for unlimited range
+     * @throws NullPointerException     if {@code pathFinder} is null
+     * @throws IllegalArgumentException if {@code detectionRange} is negative
+     */
+<span class="fc" id="L57">    public ShortestPathChaseStrategy(AStarPathFinder pathFinder, int detectionRange) {</span>
+<span class="fc" id="L58">        this.pathFinder = Objects.requireNonNull(pathFinder, &quot;pathFinder&quot;);</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (detectionRange &lt; 0) {</span>
+<span class="fc" id="L60">            throw new IllegalArgumentException(&quot;detectionRange must not be negative&quot;);</span>
+        }
+<span class="fc" id="L62">        this.detectionRange = detectionRange;</span>
+<span class="fc" id="L63">    }</span>
+
+    /**
+     * Returns the &quot;hard&quot; descriptor: display name &quot;Hard&quot;, 4 enemies.
+     *
+     * @return the &quot;hard&quot; descriptor: display name &quot;Hard&quot;, 4 enemies
+     */
+    @Override
+    public LevelDescriptor levelDescriptor() {
+<span class="fc" id="L72">        return DESCRIPTOR;</span>
+    }
+
+    /**
+     * Takes the first step of a A* shortest path to the hero, recomputed on every call.
+     *
+     * &lt;ol&gt;
+     *   &lt;li&gt;If the hero already stands on this enemy's cell the enemy stays put.&lt;/li&gt;
+     *   &lt;li&gt;If the hero is out of reach (she stands on the ENTRANCE or a LOOPHOLE, which no enemy
+     *       may enter, see {@link MovementContext#heroIsHuntable()}), the enemy patrols
+     *       (see {@link #patrol}). This is what stops four hunters from besieging the ENTRANCE and trapping
+     *       the hero there after every respawn (D26).&lt;/li&gt;
+     *   &lt;li&gt;Otherwise it searches a path over free FLOOR cells, treating the other enemies as
+     *       obstacles, so a hunter goes round a blocked friend instead of freezing behind it.&lt;/li&gt;
+     *   &lt;li&gt;If no such path exists (the hero is in a part of the maze this enemy can never reach,
+     *       for example behind a well or a loophole, or the corridor is completely blocked), the
+     *       enemy patrols instead of standing still for the rest of the game.&lt;/li&gt;
+     * &lt;/ol&gt;
+     *
+     * &lt;p&gt;No random number is ever drawn: patrolling follows a fixed rule (D28), so the next cell
+     * depends only on the maze, the hero and the other enemies.
+     *
+     * @param from the enemy's current position
+     * @param ctx  the maze, hero position, cells of the other enemies and the game's random source
+     * @return a legal neighbour of {@code from}, or {@code from} when the enemy cannot move at all
+     */
+    @Override
+    public Position nextPosition(Position from, MovementContext ctx) {
+<span class="fc" id="L100">        Position hero = ctx.heroPosition();</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (from.equals(hero)) {</span>
+<span class="fc" id="L102">            return from;</span>
+        }
+<span class="fc bfc" id="L104" title="All 4 branches covered.">        if (!ctx.heroIsHuntable() || from.manhattanTo(hero) &gt; detectionRange) {</span>
+<span class="fc" id="L105">            return patrol(from, ctx); // hero unreachable or too far away to be noticed: no A* at all</span>
+        }
+<span class="fc" id="L107">        List&lt;Position&gt; path = pathFinder.shortestPath(ctx.maze(), from, hero,</span>
+<span class="fc bfc" id="L108" title="All 4 branches covered.">                p -&gt; ctx.isEnemyGround(p) &amp;&amp; !ctx.occupied().contains(p));</span>
+<span class="pc bpc" id="L109" title="1 of 4 branches missed.">        if (path.size() &gt;= 2 &amp;&amp; ctx.legalNeighbours(from).contains(path.get(1))) {</span>
+<span class="fc" id="L110">            return path.get(1);</span>
+        }
+<span class="fc" id="L112">        return patrol(from, ctx);</span>
+    }
+
+    @Override
+    public boolean isDeterministic() {
+<span class="fc" id="L117">        return true;</span>
+    }
+
+    /**
+     * Moves an enemy that has nobody to chase (the hero stands on a safe cell, or cannot be reached).
+     * The enemy keeps pacing: it takes one of its free neighbours, picked by a fixed rule that depends only
+     * on its own cell. It never freezes while it can move, and it uses no randomness, so the whole Hard
+     * game stays deterministic and can be checked for solvability before it starts.
+     */
+    private static Position patrol(Position from, MovementContext ctx) {
+<span class="fc" id="L127">        List&lt;Position&gt; legal = ctx.legalNeighbours(from);</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (legal.isEmpty()) {</span>
+<span class="fc" id="L129">            return from;</span>
+        }
+<span class="fc" id="L131">        return legal.get(Math.floorMod(from.x() * 31 + from.y() * 17, legal.size()));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
