@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JsonMazeSource.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.adapter</a> &gt; <span class="el_source">JsonMazeSource.java</span></div><h1>JsonMazeSource.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.adapter;
+
+import java.io.InputStream;
+import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import com.alexu.cse223.labyrinth.domain.creation.MazeBuilder;
+import com.alexu.cse223.labyrinth.domain.creation.MazeSource;
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.InvalidMazeException;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * Loads and validates a maze from a JSON classpath resource. The resource format is documented in
+ * {@code docs/team/maze-format.md}.
+ *
+ * &lt;p&gt;Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07&lt;/p&gt;
+ */
+public class JsonMazeSource implements MazeSource {
+    private final String resource;
+    private final String document;
+
+    /**
+     * Creates a source for one JSON maze resource.
+     *
+     * @param resource absolute classpath resource name
+     * @throws NullPointerException if {@code resource} is null
+     * @throws InvalidMazeException if the resource is missing or cannot be read
+     */
+<span class="fc" id="L32">    public JsonMazeSource(String resource) {</span>
+<span class="fc" id="L33">        this.resource = Objects.requireNonNull(resource, &quot;resource must not be null&quot;);</span>
+<span class="fc" id="L34">        this.document = readDocument();</span>
+<span class="fc" id="L35">    }</span>
+
+    /**
+     * Returns the maze id declared in the JSON document.
+     *
+     * @return the non-blank maze id
+     * @throws InvalidMazeException if the document has no non-blank {@code id}
+     */
+    @Override
+    public String id() {
+<span class="fc" id="L45">        return requiredText(&quot;id&quot;);</span>
+    }
+
+    /**
+     * Parses the JSON rows and loophole pairs, then builds and validates the maze.
+     *
+     * @return the validated maze described by this resource
+     * @throws InvalidMazeException if the document is malformed or describes an invalid maze
+     */
+    @Override
+    public Maze load() {
+<span class="fc" id="L56">        String id = requiredText(&quot;id&quot;);</span>
+<span class="fc" id="L57">        String name = requiredText(&quot;name&quot;);</span>
+<span class="fc" id="L58">        java.util.List&lt;String&gt; rows = readRows();</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">        if (rows.isEmpty()) {</span>
+<span class="nc" id="L60">            throw invalid(&quot;Maze rows must be a non-empty array&quot;);</span>
+        }
+
+<span class="fc" id="L63">        int height = rows.size();</span>
+<span class="fc" id="L64">        String firstRow = rows.get(0);</span>
+<span class="fc" id="L65">        int width = firstRow.length();</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        if (width == 0) {</span>
+<span class="nc" id="L67">            throw invalid(&quot;Maze rows must not be empty&quot;);</span>
+        }
+
+<span class="fc" id="L70">        MazeBuilder builder = new MazeBuilder().id(id).name(name).size(width, height);</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        for (int y = 0; y &lt; height; y++) {</span>
+<span class="fc" id="L72">            String row = rows.get(y);</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">            if (row.length() != width) {</span>
+<span class="nc" id="L74">                throw invalid(&quot;Maze rows must all have the same width&quot;);</span>
+            }
+<span class="fc bfc" id="L76" title="All 2 branches covered.">            for (int x = 0; x &lt; width; x++) {</span>
+<span class="fc" id="L77">                Position position = new Position(x, y);</span>
+<span class="fc" id="L78">                builder.cell(position, typeFor(row.charAt(x)));</span>
+            }
+        }
+
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        for (String[] pair : readLoopholes()) {</span>
+<span class="fc" id="L83">            builder.linkLoopholes(</span>
+<span class="fc" id="L84">                    new Position(Integer.parseInt(pair[0]), Integer.parseInt(pair[1])),</span>
+<span class="fc" id="L85">                    new Position(Integer.parseInt(pair[2]), Integer.parseInt(pair[3])));</span>
+<span class="fc" id="L86">        }</span>
+<span class="fc" id="L87">        return builder.build();</span>
+    }
+
+    private String readDocument() {
+<span class="fc" id="L91">        InputStream resourceStream = JsonMazeSource.class.getResourceAsStream(resource);</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">        if (resourceStream == null) {</span>
+<span class="nc" id="L93">            throw invalid(&quot;Maze resource not found: &quot; + resource);</span>
+        }
+<span class="fc" id="L95">        try (InputStream input = resourceStream) {</span>
+<span class="fc" id="L96">            return new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);</span>
+<span class="nc" id="L97">        } catch (java.io.IOException exception) {</span>
+<span class="nc" id="L98">            throw invalid(&quot;Could not read maze resource &quot; + resource + &quot;: &quot; + exception.getMessage());</span>
+        }
+    }
+
+    private String requiredText(String field) {
+<span class="fc" id="L103">        Matcher matcher = Pattern.compile(&quot;\&quot;&quot; + field + &quot;\&quot;\\s*:\\s*\&quot;([^\&quot;]*)\&quot;&quot;)</span>
+<span class="fc" id="L104">                .matcher(document);</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">        if (!matcher.find()) {</span>
+<span class="nc" id="L106">            throw invalid(&quot;Maze field '&quot; + field + &quot;' must be non-empty text&quot;);</span>
+        }
+<span class="fc" id="L108">        String value = matcher.group(1);</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (value.isBlank()) {</span>
+<span class="nc" id="L110">            throw invalid(&quot;Maze field '&quot; + field + &quot;' must be non-empty text&quot;);</span>
+        }
+<span class="fc" id="L112">        return value;</span>
+    }
+
+    private java.util.List&lt;String&gt; readRows() {
+<span class="fc" id="L116">        Matcher section = Pattern.compile(&quot;\&quot;rows\&quot;\\s*:\\s*\\[(.*?)\\]&quot;, Pattern.DOTALL)</span>
+<span class="fc" id="L117">                .matcher(document);</span>
+<span class="pc bpc" id="L118" title="1 of 2 branches missed.">        if (!section.find()) {</span>
+<span class="nc" id="L119">            return java.util.List.of();</span>
+        }
+<span class="fc" id="L121">        java.util.List&lt;String&gt; rows = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc" id="L122">        Matcher row = Pattern.compile(&quot;\&quot;([^\&quot;]*)\&quot;&quot;).matcher(section.group(1));</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        while (row.find()) {</span>
+<span class="fc" id="L124">            rows.add(row.group(1));</span>
+        }
+<span class="fc" id="L126">        return rows;</span>
+    }
+
+    private java.util.List&lt;String[]&gt; readLoopholes() {
+<span class="fc" id="L130">        java.util.List&lt;String[]&gt; pairs = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc" id="L131">        Matcher pair = Pattern.compile(</span>
+                &quot;\\{\\s*\&quot;a\&quot;\\s*:\\s*\\[\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*\\]\\s*,\\s*&quot;
+                        + &quot;\&quot;b\&quot;\\s*:\\s*\\[\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*\\]\\s*\\}&quot;,
+<span class="fc" id="L134">                Pattern.DOTALL).matcher(document);</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        while (pair.find()) {</span>
+<span class="fc" id="L136">            pairs.add(new String[] {</span>
+<span class="fc" id="L137">                    pair.group(1), pair.group(2), pair.group(3), pair.group(4)</span>
+            });
+        }
+<span class="fc" id="L140">        return pairs;</span>
+    }
+
+    private static CellType typeFor(char symbol) {
+<span class="pc bpc" id="L144" title="1 of 7 branches missed.">        return switch (symbol) {</span>
+<span class="fc" id="L145">            case '#' -&gt; CellType.WALL;</span>
+<span class="fc" id="L146">            case '.' -&gt; CellType.FLOOR;</span>
+<span class="fc" id="L147">            case 'S' -&gt; CellType.ENTRANCE;</span>
+<span class="fc" id="L148">            case 'E' -&gt; CellType.EXIT;</span>
+<span class="fc" id="L149">            case 'O' -&gt; CellType.WELL;</span>
+<span class="fc" id="L150">            case 'L' -&gt; CellType.LOOPHOLE;</span>
+<span class="nc" id="L151">            default -&gt; throw invalid(&quot;Unknown maze cell symbol: &quot; + symbol);</span>
+        };
+    }
+
+    private static InvalidMazeException invalid(String message) {
+<span class="nc" id="L156">        return new InvalidMazeException(message);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

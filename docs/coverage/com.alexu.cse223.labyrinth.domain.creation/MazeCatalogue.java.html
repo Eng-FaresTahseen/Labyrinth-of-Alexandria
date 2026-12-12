@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MazeCatalogue.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">MazeCatalogue.java</span></div><h1>MazeCatalogue.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.MazeInfo;
+import com.alexu.cse223.labyrinth.domain.model.UnknownMazeException;
+
+/**
+ * Loads each {@link MazeSource} once at start-up, returns independent copies from
+ * {@link #load(String)}, and provides summaries through {@link #list()} (Prototype).
+ *
+ * &lt;p&gt;Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07&lt;/p&gt;
+ */
+public class MazeCatalogue {
+    private final Map&lt;String, Maze&gt; templates;
+
+    /**
+     * Loads and indexes the supplied maze sources.
+     *
+     * @param sources maze sources to load, in catalogue display order
+     * @throws NullPointerException if the list, a source, its id, or its loaded maze is null
+     * @throws IllegalArgumentException if two sources declare the same id
+     */
+<span class="fc" id="L30">    public MazeCatalogue(List&lt;MazeSource&gt; sources) {</span>
+<span class="fc" id="L31">        Objects.requireNonNull(sources, &quot;maze sources must not be null&quot;);</span>
+
+<span class="fc" id="L33">        Map&lt;String, Maze&gt; loadedTemplates = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        for (MazeSource source : sources) {</span>
+<span class="fc" id="L35">            Objects.requireNonNull(source, &quot;maze source must not be null&quot;);</span>
+<span class="fc" id="L36">            String id = Objects.requireNonNull(source.id(), &quot;maze source id must not be null&quot;);</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">            if (loadedTemplates.containsKey(id)) {</span>
+<span class="fc" id="L38">                throw new IllegalArgumentException(&quot;Duplicate maze id: &quot; + id);</span>
+            }
+<span class="fc" id="L40">            Maze maze = Objects.requireNonNull(source.load(), &quot;maze source returned null: &quot; + id);</span>
+<span class="fc" id="L41">            loadedTemplates.put(id, maze);</span>
+<span class="fc" id="L42">        }</span>
+<span class="fc" id="L43">        templates = Collections.unmodifiableMap(loadedTemplates);</span>
+<span class="fc" id="L44">    }</span>
+
+    /**
+     * Loads an independent copy of the maze with the given id.
+     *
+     * @param mazeId id of a registered maze
+     * @return an independent copy of the registered maze
+     * @throws UnknownMazeException if no maze has the supplied id
+     */
+    public Maze load(String mazeId) {
+<span class="fc" id="L54">        Maze template = templates.get(mazeId);</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (template == null) {</span>
+<span class="fc" id="L56">            throw new UnknownMazeException(&quot;Unknown maze: &quot; + mazeId);</span>
+        }
+<span class="fc" id="L58">        return template.copy();</span>
+    }
+
+    /**
+     * Lists the id, display name, width, and height of each registered maze.
+     *
+     * @return an immutable list of maze summaries in source order
+     */
+    public List&lt;MazeInfo&gt; list() {
+<span class="fc" id="L67">        List&lt;MazeInfo&gt; mazeInfos = new ArrayList&lt;&gt;(templates.size());</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        for (Map.Entry&lt;String, Maze&gt; entry : templates.entrySet()) {</span>
+<span class="fc" id="L69">            Maze maze = entry.getValue();</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">            String name = maze instanceof MazeBuilder.NamedMaze namedMaze</span>
+<span class="fc" id="L71">                    ? namedMaze.name()</span>
+<span class="pc" id="L72">                    : entry.getKey();</span>
+<span class="fc" id="L73">            mazeInfos.add(new MazeInfo(entry.getKey(), name, maze.width(), maze.height()));</span>
+<span class="fc" id="L74">        }</span>
+<span class="fc" id="L75">        return List.copyOf(mazeInfos);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

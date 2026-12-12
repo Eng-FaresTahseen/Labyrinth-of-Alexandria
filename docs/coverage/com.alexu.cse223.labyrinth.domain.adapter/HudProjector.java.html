@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HudProjector.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.adapter</a> &gt; <span class="el_source">HudProjector.java</span></div><h1>HudProjector.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.adapter;
+
+import com.alexu.cse223.labyrinth.domain.events.GameDeleted;
+import com.alexu.cse223.labyrinth.domain.events.GameEvent;
+import com.alexu.cse223.labyrinth.domain.events.GameEventListener;
+import com.alexu.cse223.labyrinth.domain.events.GameStarted;
+import com.alexu.cse223.labyrinth.domain.events.GemCollected;
+import com.alexu.cse223.labyrinth.domain.events.HeroMoved;
+import com.alexu.cse223.labyrinth.domain.events.LifeLost;
+import com.alexu.cse223.labyrinth.domain.events.TeleportedThroughLoophole;
+import com.alexu.cse223.labyrinth.domain.model.GameNotFoundException;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Observer + adapter: builds the HUD of every game from the events alone (it never reads a
+ * {@code GameSession}). Registered on the {@code EventBus} by {@code AppConfig}.
+ *
+ * &lt;p&gt;Compass (D14): straight-line bearing from the hero to the nearest exit (Euclidean
+ * distance, ties go to the first exit in maze order); 0 degrees = up, clockwise.&lt;/p&gt;
+ *
+ * &lt;p&gt;Owner: Leader (API + Wiring + HUD) · UML: diagram 08&lt;/p&gt;
+ */
+<span class="fc" id="L27">public class HudProjector implements GameEventListener {</span>
+
+<span class="fc" id="L29">    private static final String[] COMPASS_8 = {&quot;N&quot;, &quot;NE&quot;, &quot;E&quot;, &quot;SE&quot;, &quot;S&quot;, &quot;SW&quot;, &quot;W&quot;, &quot;NW&quot;};</span>
+
+<span class="fc" id="L31">    private final Map&lt;String, HudState&gt; states = new ConcurrentHashMap&lt;&gt;();</span>
+
+    /**
+     * Updates the HUD state of the event's game.
+     * {@code GameStarted} creates (or, on restart, overwrites) the state; {@code GameDeleted}
+     * removes it; events of an unknown game are ignored.
+     *
+     * @param event any published game event
+     */
+    @Override
+    public void onEvent(GameEvent event) {
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (event instanceof GameStarted started) {</span>
+<span class="fc" id="L43">            states.put(started.gameId(),</span>
+<span class="fc" id="L44">                    new HudState(started.lives(), started.hero(), started.exits(), started.levelId()));</span>
+<span class="fc" id="L45">            return;</span>
+        }
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (event instanceof GameDeleted) {</span>
+<span class="fc" id="L48">            states.remove(event.gameId());</span>
+<span class="fc" id="L49">            return;</span>
+        }
+<span class="fc" id="L51">        states.computeIfPresent(event.gameId(), (id, state) -&gt; {</span>
+<span class="fc" id="L52">            synchronized (state) {</span>
+<span class="fc" id="L53">                apply(state, event);</span>
+<span class="fc" id="L54">            }</span>
+<span class="fc" id="L55">            return state;</span>
+        });
+<span class="fc" id="L57">    }</span>
+
+    private static void apply(HudState state, GameEvent event) {
+        // Every event carries the turn it belongs to, so the HUD turn is right even when
+        // the game ends on this turn (then no TurnCompleted is published).
+<span class="fc" id="L62">        state.turn = Math.max(state.turn, event.turn());</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        if (event instanceof HeroMoved moved) {</span>
+<span class="fc" id="L64">            state.position = moved.to();</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        } else if (event instanceof TeleportedThroughLoophole teleported) {</span>
+<span class="fc" id="L66">            state.position = teleported.to();</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        } else if (event instanceof LifeLost lost) {</span>
+<span class="fc" id="L68">            state.lives = lost.livesLeft();</span>
+<span class="fc" id="L69">            state.position = lost.respawnAt();</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        } else if (event instanceof GemCollected collected) {</span>
+<span class="fc" id="L71">            state.lives = collected.lives();</span>
+<span class="fc" id="L72">            state.gemsCollected = collected.gemsCollected();</span>
+        }
+        // TurnCompleted, GemSpawned, GameEnded: only the turn above.
+<span class="fc" id="L75">    }</span>
+
+    /**
+     * Returns the current HUD of a game.
+     *
+     * @param gameId id of the game
+     * @return an immutable snapshot, including the compass towards the nearest exit
+     * @throws GameNotFoundException if no {@code GameStarted} was seen for this id, or the game was deleted
+     */
+    public HudSnapshot snapshot(String gameId) {
+<span class="fc" id="L85">        HudState state = states.get(gameId);</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (state == null) {</span>
+<span class="fc" id="L87">            throw new GameNotFoundException(&quot;No game with id &quot; + gameId);</span>
+        }
+<span class="fc" id="L89">        synchronized (state) {</span>
+<span class="fc" id="L90">            Position exit = nearestExit(state.position, state.exits);</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">            double bearing = exit == null ? 0.0 : bearing(state.position, exit);</span>
+<span class="fc" id="L92">            return new HudSnapshot(state.lives, state.position, state.turn, bearing, compass8(bearing),</span>
+                    state.gemsCollected, state.levelId);
+        }
+    }
+
+    /**
+     * Nearest exit by Euclidean distance; ties go to the first exit in the list.
+     *
+     * @param hero  hero position
+     * @param exits exits in maze order
+     * @return the nearest exit, or {@code null} if the list is empty
+     */
+    static Position nearestExit(Position hero, List&lt;Position&gt; exits) {
+<span class="fc" id="L105">        Position best = null;</span>
+<span class="fc" id="L106">        long bestDistance = Long.MAX_VALUE;</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        for (Position exit : exits) {</span>
+<span class="fc" id="L108">            long dx = exit.x() - hero.x();</span>
+<span class="fc" id="L109">            long dy = exit.y() - hero.y();</span>
+<span class="fc" id="L110">            long distance = dx * dx + dy * dy; // squared distance: same order, no rounding</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">            if (distance &lt; bestDistance) {      // strict '&lt;' keeps the first exit on a tie</span>
+<span class="fc" id="L112">                best = exit;</span>
+<span class="fc" id="L113">                bestDistance = distance;</span>
+            }
+<span class="fc" id="L115">        }</span>
+<span class="fc" id="L116">        return best;</span>
+    }
+
+    /**
+     * Bearing from {@code from} to {@code to}, with 0 = up (N) and angles growing clockwise.
+     * y grows downwards, so &quot;up&quot; is {@code -dy}.
+     *
+     * @param from start position
+     * @param to   target position
+     * @return degrees in [0, 360)
+     */
+    static double bearing(Position from, Position to) {
+<span class="fc" id="L128">        int dx = to.x() - from.x();</span>
+<span class="fc" id="L129">        int dy = to.y() - from.y();</span>
+<span class="fc" id="L130">        return (Math.toDegrees(Math.atan2(dx, -dy)) + 360) % 360;</span>
+    }
+
+    /**
+     * @param bearingDegrees a bearing in [0, 360)
+     * @return one of N, NE, E, SE, S, SW, W, NW
+     */
+    static String compass8(double bearingDegrees) {
+<span class="fc" id="L138">        return COMPASS_8[(int) Math.round(bearingDegrees / 45) % 8];</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
