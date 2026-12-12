@@ -63,7 +63,7 @@ class ShortestPathChaseStrategyTest {
                 "#E######");
         Position enemy = new Position(1, 1);
         Position hero = new Position(4, 1);
-        // greedy would try RIGHT into the wall side; BFS goes DOWN along the shortest detour
+        // greedy would try RIGHT into the wall side; A* goes DOWN along the shortest detour
         assertEquals(new Position(1, 2), strategy.nextPosition(enemy, ctx(maze, hero, NO_RANDOMNESS)));
     }
 
