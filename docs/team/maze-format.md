@@ -36,6 +36,6 @@ All three pass the validator rules (D10).
 
 | id | Size | Notes |
 |---|---|---|
-| `upper-gallery` | 12×10 | 1 well, 1 loophole pair, 1 exit |
+| `upper-gallery` | 21×15 | 3 wells, 1 loophole pair, 1 exit |
 | `burial-chambers` | 15×13 | 2 wells, 1 loophole pair, 2 exits |
 | `catacomb-legacy` | 10×8 | legacy format, 1 well, 1 loophole pair |
