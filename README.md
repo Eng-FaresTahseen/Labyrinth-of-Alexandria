@@ -9,9 +9,9 @@ the Maven wrapper. Run the backend and client in separate terminals from the rep
 
 1. `cd server && ./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`) — starts the API at `http://localhost:8080`.
 2. `cd client && npm install && npm start` — starts the client at `http://localhost:4200`.
-3. `cd server && ./mvnw test` — runs the backend tests; the JaCoCo report is written to `server/target/site/jacoco/index.html`.
+3. `cd server && ./mvnw test` (Windows: `mvnw test`) — runs the backend tests; the JaCoCo report is written to `server/target/site/jacoco/index.html`.
 
-Javadoc: `cd server && ./mvnw javadoc:javadoc` (output in `server/target/reports/apidocs`).
+Javadoc: `cd server && ./mvnw javadoc:javadoc` (Windows: `mvnw javadoc:javadoc`) (output in `server/target/reports/apidocs`).
 
 ## Design
 - UML diagrams and design documents: [`docs/uml`](docs/uml/README.md)
