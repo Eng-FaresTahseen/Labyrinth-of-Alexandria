@@ -1,9 +1,0 @@
-import { Routes } from '@angular/router';
-import { StartScreenComponent } from './features/start/start-screen.component';
-import { GamePageComponent } from './features/game/game-page.component';
-
-export const routes: Routes = [
-  { path: '', component: StartScreenComponent },
-  { path: 'game/:id', component: GamePageComponent },
-  { path: '**', redirectTo: '' },
-];
