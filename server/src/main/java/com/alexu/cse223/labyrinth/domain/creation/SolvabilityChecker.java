@@ -11,7 +11,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Queue;
+import java.util.PriorityQueue;
 import java.util.Set;
 
 import com.alexu.cse223.labyrinth.domain.model.CellType;
@@ -28,7 +28,7 @@ import com.alexu.cse223.labyrinth.domain.model.RandomSource;
  *
  * <p>It replays the rules of {@code GameEngine.playTurn} on a copy of the world: the hero steps, the
  * cell takes effect (an enemy or a WELL costs a life, an EXIT wins, a LOOPHOLE teleports), then every
- * enemy takes one step through the level's own {@link EnemyMovementStrategy}. A breadth-first search over
+ * enemy takes one step through the level's own {@link EnemyMovementStrategy}. An A* search (guided by the distance to the nearest EXIT with the enemies ignored) over
  * every (hero cell, enemy cells) state looks for a way to the EXIT. Gems are ignored, because they can only
  * add lives. Losing a life puts everybody back at the start, so a winnable game never needs one.</p>
  *
@@ -66,11 +66,27 @@ public class SolvabilityChecker {
      * @return true if a safe route to an EXIT exists (or the strategy is random, so none can be ruled out)
      */
     public boolean hasWinningRoute(Maze maze, List<Enemy> enemies, EnemyMovementStrategy strategy) {
+        return hasWinningRoute(maze, enemies, strategy, MAX_STATES);
+    }
+
+    /**
+     * Like {@link #hasWinningRoute(Maze, List, EnemyMovementStrategy)} but gives up (answers false) once the
+     * search has seen {@code maxStates} states. The limit counts states, not time, so the answer is the same on
+     * every machine and for every run.
+     *
+     * @param maze      the maze
+     * @param enemies   the enemies at their starting cells
+     * @param strategy  the level's enemy movement strategy
+     * @param maxStates the most states to explore before giving up
+     * @return true if a safe route to an EXIT was found (or the strategy is random)
+     */
+    public boolean hasWinningRoute(Maze maze, List<Enemy> enemies, EnemyMovementStrategy strategy,
+                                   int maxStates) {
         Objects.requireNonNull(maze, "maze");
         Objects.requireNonNull(enemies, "enemies");
         Objects.requireNonNull(strategy, "strategy");
         try {
-            return search(maze, enemies, strategy).isPresent();
+            return search(maze, enemies, strategy, maxStates).isPresent();
         } catch (UnsupportedOperationException randomDrawn) {
             return true;
         }
@@ -91,30 +107,51 @@ public class SolvabilityChecker {
         Objects.requireNonNull(enemies, "enemies");
         Objects.requireNonNull(strategy, "strategy");
         try {
-            return search(maze, enemies, strategy);
+            return search(maze, enemies, strategy, MAX_STATES);
         } catch (UnsupportedOperationException randomDrawn) {
             return Optional.empty();
         }
     }
 
-    private Optional<List<Direction>> search(Maze maze, List<Enemy> enemies, EnemyMovementStrategy strategy) {
+    private Optional<List<Direction>> search(Maze maze, List<Enemy> enemies, EnemyMovementStrategy strategy,
+                                             int maxStates) {
+        int[] hero = heroDistances(maze);
         Position[] start = new Position[enemies.size()];
         for (int i = 0; i < start.length; i++) {
             start[i] = enemies.get(i).position();
         }
-        Queue<State> queue = new ArrayDeque<>();
-        Set<State> seen = new HashSet<>();
+        int width = maze.width();
+        PriorityQueue<Entry> open = new PriorityQueue<>();
+        Map<State, Integer> best = new HashMap<>();
+        Set<State> closed = new HashSet<>();
         Map<State, State> cameFrom = new HashMap<>();
         Map<State, Direction> via = new HashMap<>();
-        State first = new State(maze.entrance(), start, maze.width());
-        queue.add(first);
-        seen.add(first);
+        State first = new State(maze.entrance(), start, width);
+        long order = 0;
+        best.put(first, 0);
+        int h0 = hero[first.hero.y() * width + first.hero.x()];
+        if (h0 == UNREACHABLE) {
+            return Optional.empty(); // not even reachable with every enemy removed
+        }
+        open.add(new Entry(first, 0, h0, order++));
 
-        while (!queue.isEmpty()) {
-            if (seen.size() > MAX_STATES) {
+        int bestLength = Integer.MAX_VALUE;
+        State bestState = null;
+        Direction bestMove = null;
+
+        while (!open.isEmpty()) {
+            if (best.size() > maxStates) {
                 return Optional.empty();
             }
-            State state = queue.remove();
+            Entry entry = open.poll();
+            if (entry.f() >= bestLength) {
+                break; // nothing left can beat the exit already found
+            }
+            State state = entry.state;
+            if (!closed.add(state)) {
+                continue; // stale entry
+            }
+            int g = entry.g;
             for (Direction direction : Direction.values()) {
                 Position target = state.hero.step(direction);
                 if (!maze.isInside(target) || maze.cellAt(target) == CellType.WALL) {
@@ -126,7 +163,12 @@ public class SolvabilityChecker {
                 Position heroCell = target;
                 switch (maze.cellAt(target)) {
                     case EXIT:
-                        return Optional.of(route(state, direction, cameFrom, via));
+                        if (g + 1 < bestLength) {
+                            bestLength = g + 1;
+                            bestState = state;
+                            bestMove = direction;
+                        }
+                        continue;
                     case WELL:
                         continue;
                     case LOOPHOLE:
@@ -135,19 +177,101 @@ public class SolvabilityChecker {
                     default:
                         break;
                 }
+                int h = hero[heroCell.y() * width + heroCell.x()];
+                if (h == UNREACHABLE) {
+                    continue; // can never reach an exit from there
+                }
                 Position[] moved = moveEnemies(maze, strategy, heroCell, state.enemies);
-                State next = new State(heroCell, moved, maze.width());
+                State next = new State(heroCell, moved, width);
                 if (next.enemyAt(heroCell)) {
                     continue; // an enemy walked onto the hero: a life is lost
                 }
-                if (seen.add(next)) {
+                int cost = g + 1;
+                Integer known = best.get(next);
+                if (known == null || cost < known) {
+                    best.put(next, cost);
                     cameFrom.put(next, state);
                     via.put(next, direction);
-                    queue.add(next);
+                    open.add(new Entry(next, cost, h, order++));
                 }
             }
         }
-        return Optional.empty();
+        if (bestState == null) {
+            return Optional.empty();
+        }
+        return Optional.of(route(bestState, bestMove, cameFrom, via));
+    }
+
+    private static final int UNREACHABLE = Integer.MAX_VALUE;
+
+    /**
+     * Heuristic table: for every cell, the fewest hero moves to an EXIT when no enemy exists
+     * (wells and walls are never entered, loopholes teleport). Enemies can only make the real route
+     * longer, so this never overestimates, and it is consistent, so A* stays exact.
+     */
+    private static int[] heroDistances(Maze maze) {
+        int w = maze.width();
+        int h = maze.height();
+        int[] dist = new int[w * h];
+        Arrays.fill(dist, UNREACHABLE);
+        List<List<Integer>> reverse = new ArrayList<>(w * h);
+        for (int i = 0; i < w * h; i++) {
+            reverse.add(new ArrayList<>(0));
+        }
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                Position from = new Position(x, y);
+                CellType type = maze.cellAt(from);
+                if (type == CellType.WALL || type == CellType.WELL) {
+                    continue; // the hero never stands on these (she may stand on a LOOPHOLE after a teleport)
+                }
+                int id = y * w + x;
+                for (Direction d : Direction.values()) {
+                    Position t = from.step(d);
+                    if (!maze.isInside(t)) {
+                        continue;
+                    }
+                    CellType tt = maze.cellAt(t);
+                    if (tt == CellType.EXIT) {
+                        if (dist[id] == UNREACHABLE) {
+                            dist[id] = 1;
+                            queue.add(id);
+                        }
+                    } else if (tt != CellType.WALL && tt != CellType.WELL) {
+                        Position land = tt == CellType.LOOPHOLE ? maze.loopholePartner(t) : t;
+                        reverse.get(land.y() * w + land.x()).add(id);
+                    }
+                }
+            }
+        }
+        while (!queue.isEmpty()) {
+            int id = queue.remove();
+            for (int pred : reverse.get(id)) {
+                if (dist[pred] == UNREACHABLE) {
+                    dist[pred] = dist[id] + 1;
+                    queue.add(pred);
+                }
+            }
+        }
+        return dist;
+    }
+
+    /** An open-list entry: a state, its cost so far and the estimated cost still to go. */
+    private record Entry(State state, int g, int h, long order) implements Comparable<Entry> {
+        int f() {
+            return g + h;
+        }
+
+        @Override
+        public int compareTo(Entry o) {
+            int byF = Integer.compare(f(), o.f());
+            if (byF != 0) {
+                return byF;
+            }
+            int byH = Integer.compare(h, o.h);
+            return byH != 0 ? byH : Long.compare(order, o.order);
+        }
     }
 
     private static List<Direction> route(State last, Direction finalMove, Map<State, State> cameFrom,

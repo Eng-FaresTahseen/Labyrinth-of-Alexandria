@@ -20,7 +20,7 @@ import com.alexu.cse223.labyrinth.domain.model.GameStatus;
 import com.alexu.cse223.labyrinth.domain.model.Hero;
 import com.alexu.cse223.labyrinth.domain.model.MazeInfo;
 import com.alexu.cse223.labyrinth.domain.repository.GameRegistry;
-import com.alexu.cse223.labyrinth.domain.strategy.BfsPathFinder;
+import com.alexu.cse223.labyrinth.domain.strategy.AStarPathFinder;
 import com.alexu.cse223.labyrinth.domain.strategy.GreedyChaseStrategy;
 import com.alexu.cse223.labyrinth.domain.strategy.RandomWalkStrategy;
 import com.alexu.cse223.labyrinth.domain.strategy.ShortestPathChaseStrategy;
@@ -36,7 +36,7 @@ class HardLevelSolvabilityTest {
     private final DefaultInhabitantFactory inhabitants = new DefaultInhabitantFactory();
     private final StrategyRegistry strategies = new StrategyRegistry(List.of(
             new RandomWalkStrategy(), new GreedyChaseStrategy(),
-            new ShortestPathChaseStrategy(new BfsPathFinder())));
+            new ShortestPathChaseStrategy(new AStarPathFinder())));
     private final SolvabilityChecker checker = new SolvabilityChecker();
     private final GameEngine engine = new GameEngine(new EventBus(), new CellEffectResolver(CLOCK),
             new GemSpawner(inhabitants), CLOCK);

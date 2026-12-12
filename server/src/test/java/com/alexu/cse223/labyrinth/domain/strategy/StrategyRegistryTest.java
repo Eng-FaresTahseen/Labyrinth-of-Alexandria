@@ -23,7 +23,7 @@ class StrategyRegistryTest {
 
     private final RandomWalkStrategy easy = new RandomWalkStrategy();
     private final GreedyChaseStrategy medium = new GreedyChaseStrategy(3);
-    private final ShortestPathChaseStrategy hard = new ShortestPathChaseStrategy(new BfsPathFinder());
+    private final ShortestPathChaseStrategy hard = new ShortestPathChaseStrategy(new AStarPathFinder());
 
     /** What a 4th level costs: one new class. Nothing existing is edited. */
     private static class FrozenStrategy implements EnemyMovementStrategy {
@@ -58,7 +58,7 @@ class StrategyRegistryTest {
     void builtWithoutSpring() {
         var registry = new StrategyRegistry(List.of(
                 new RandomWalkStrategy(), new GreedyChaseStrategy(3),
-                new ShortestPathChaseStrategy(new BfsPathFinder())));
+                new ShortestPathChaseStrategy(new AStarPathFinder())));
         assertEquals(3, registry.levels().size());
     }
 

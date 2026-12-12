@@ -1,9 +1,11 @@
 package com.alexu.cse223.labyrinth.domain.creation;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import com.alexu.cse223.labyrinth.domain.model.Enemy;
 import com.alexu.cse223.labyrinth.domain.model.EnemyMovementStrategy;
@@ -26,6 +28,10 @@ public class GameSessionBuilder {
     private static final int DEFAULT_MAX_GEMS = 3;
     private static final int MIN_ENEMIES = 2;
     private static final int MAX_PLACEMENT_ATTEMPTS = 400;
+    /** Candidates checked at the same time; fixed, so results do not depend on the machine. */
+    private static final int PLACEMENT_BATCH = 8;
+    /** State budget for one placement check; a placement that needs more is rejected and another is drawn. */
+    private static final int PLACEMENT_MAX_STATES = 5_000;
 
     private final MazeCatalogue catalogue;
     private final InhabitantFactory inhabitants;
@@ -207,19 +213,40 @@ public class GameSessionBuilder {
         if (!strategy.isDeterministic()) {
             return first;
         }
-        if (solvability.hasWinningRoute(maze, first, strategy)) {
+        if (solvability.hasWinningRoute(maze, first, strategy, PLACEMENT_MAX_STATES)) {
             return first;
         }
+        // Candidates are drawn in a fixed order and checked in parallel, a fixed-size batch at a time. The first
+        // winner in draw order is kept, so a seed gives the same game however many cores there are.
+        List<List<Enemy>> batch = new ArrayList<>(PLACEMENT_BATCH);
         for (int count = level.enemyCount(); count >= MIN_ENEMIES; count--) {
             LevelDescriptor reduced = new LevelDescriptor(level.id(), level.displayName(), count);
             for (int attempt = 0; attempt < MAX_PLACEMENT_ATTEMPTS; attempt++) {
-                List<Enemy> candidate = inhabitants.createEnemies(maze, reduced, random);
-                if (solvability.hasWinningRoute(maze, candidate, strategy)) {
-                    return candidate;
+                batch.add(inhabitants.createEnemies(maze, reduced, random));
+                boolean lastOfCount = attempt == MAX_PLACEMENT_ATTEMPTS - 1;
+                if (batch.size() == PLACEMENT_BATCH || lastOfCount) {
+                    List<Enemy> winner = firstSolvable(maze, batch, strategy);
+                    if (winner != null) {
+                        return winner;
+                    }
+                    batch.clear();
                 }
             }
         }
         return first;
+    }
+
+    /** Checks the candidates on all cores and returns the earliest solvable one, or null. */
+    private List<Enemy> firstSolvable(Maze maze, List<List<Enemy>> candidates, EnemyMovementStrategy strategy) {
+        boolean[] ok = new boolean[candidates.size()];
+        IntStream.range(0, ok.length).parallel().forEach(i ->
+                ok[i] = solvability.hasWinningRoute(maze, candidates.get(i), strategy, PLACEMENT_MAX_STATES));
+        for (int i = 0; i < ok.length; i++) {
+            if (ok[i]) {
+                return candidates.get(i);
+            }
+        }
+        return null;
     }
 
     private static String requireText(String value, String name) {

@@ -3,6 +3,7 @@ package com.alexu.cse223.labyrinth.domain.strategy;
 import java.util.List;
 import java.util.Objects;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.alexu.cse223.labyrinth.domain.model.EnemyMovementStrategy;
@@ -11,8 +12,9 @@ import com.alexu.cse223.labyrinth.domain.model.MovementContext;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
 /**
- * Hard level: the enemy hunts the hero through the maze. Every turn it recomputes a BFS shortest
- * path over free FLOOR cells to the hero and takes the first step. When the hero cannot be
+ * Hard level: the enemy hunts the hero through the maze. Every turn it recomputes an A* shortest
+ * path over free FLOOR cells to the hero and takes the first step, but only while the hero is within its
+ * detection range ({@value #DEFAULT_DETECTION_RANGE} cells by default); farther away it patrols. When the hero cannot be
  * reached (she is on a safe cell, or in a part of the maze the enemy cannot enter) it patrols
  * instead of freezing (D26). The strategy uses no randomness (D28).
  *
@@ -26,16 +28,38 @@ public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
 
     private static final LevelDescriptor DESCRIPTOR = new LevelDescriptor(LEVEL_ID, "Hard", 4);
 
-    private final BfsPathFinder pathFinder;
+    /** Default detection range: how many cells away (Manhattan distance) an enemy notices the hero. */
+    public static final int DEFAULT_DETECTION_RANGE = 8;
+
+    private final AStarPathFinder pathFinder;
+    private final int detectionRange;
 
     /**
      * Creates a new {@code ShortestPathChaseStrategy}.
      *
-     * @param pathFinder the BFS implementation to use; must not be null
+     * @param pathFinder the A* implementation to use; must not be null
      * @throws NullPointerException if {@code pathFinder} is null
      */
-    public ShortestPathChaseStrategy(BfsPathFinder pathFinder) {
+    @Autowired
+    public ShortestPathChaseStrategy(AStarPathFinder pathFinder) {
+        this(pathFinder, DEFAULT_DETECTION_RANGE);
+    }
+
+    /**
+     * Creates a strategy whose enemies only hunt a hero within {@code detectionRange} cells.
+     *
+     * @param pathFinder     the A* implementation to use; must not be null
+     * @param detectionRange Manhattan distance within which the hero is detected; use
+     *                       {@link Integer#MAX_VALUE} for unlimited range
+     * @throws NullPointerException     if {@code pathFinder} is null
+     * @throws IllegalArgumentException if {@code detectionRange} is negative
+     */
+    public ShortestPathChaseStrategy(AStarPathFinder pathFinder, int detectionRange) {
         this.pathFinder = Objects.requireNonNull(pathFinder, "pathFinder");
+        if (detectionRange < 0) {
+            throw new IllegalArgumentException("detectionRange must not be negative");
+        }
+        this.detectionRange = detectionRange;
     }
 
     /**
@@ -49,7 +73,7 @@ public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
     }
 
     /**
-     * Takes the first step of a BFS shortest path to the hero, recomputed on every call.
+     * Takes the first step of a A* shortest path to the hero, recomputed on every call.
      *
      * <ol>
      *   <li>If the hero already stands on this enemy's cell the enemy stays put.</li>
@@ -77,8 +101,8 @@ public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
         if (from.equals(hero)) {
             return from;
         }
-        if (!ctx.heroIsHuntable()) {
-            return patrol(from, ctx);
+        if (!ctx.heroIsHuntable() || from.manhattanTo(hero) > detectionRange) {
+            return patrol(from, ctx); // hero unreachable or too far away to be noticed: no A* at all
         }
         List<Position> path = pathFinder.shortestPath(ctx.maze(), from, hero,
                 p -> ctx.isEnemyGround(p) && !ctx.occupied().contains(p));

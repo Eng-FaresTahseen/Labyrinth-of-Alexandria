@@ -353,7 +353,7 @@ class GameFlowIntegrationTest {
     private static GameFacade realFacade() {
         return wire(GameRegistry.getInstance().mazeCatalogue(), new DefaultInhabitantFactory(),
                 List.of(new RandomWalkStrategy(), new GreedyChaseStrategy(),
-                        new ShortestPathChaseStrategy(new BfsPathFinder())),
+                        new ShortestPathChaseStrategy(new AStarPathFinder())),
                 0.15, 3);
     }
 

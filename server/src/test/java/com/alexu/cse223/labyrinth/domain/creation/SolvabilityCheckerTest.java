@@ -15,7 +15,7 @@ import com.alexu.cse223.labyrinth.domain.model.LevelDescriptor;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.MovementContext;
 import com.alexu.cse223.labyrinth.domain.model.Position;
-import com.alexu.cse223.labyrinth.domain.strategy.BfsPathFinder;
+import com.alexu.cse223.labyrinth.domain.strategy.AStarPathFinder;
 import com.alexu.cse223.labyrinth.domain.strategy.ShortestPathChaseStrategy;
 import com.alexu.cse223.labyrinth.testsupport.TestMazes;
 
@@ -23,7 +23,7 @@ import com.alexu.cse223.labyrinth.testsupport.TestMazes;
 class SolvabilityCheckerTest {
 
     private final SolvabilityChecker checker = new SolvabilityChecker();
-    private final EnemyMovementStrategy hard = new ShortestPathChaseStrategy(new BfsPathFinder());
+    private final EnemyMovementStrategy hard = new ShortestPathChaseStrategy(new AStarPathFinder());
 
     @Test
     void emptyCorridorToTheExit_isWinnable() {

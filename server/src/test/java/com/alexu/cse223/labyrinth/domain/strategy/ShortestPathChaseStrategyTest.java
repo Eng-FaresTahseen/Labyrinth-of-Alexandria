@@ -18,11 +18,33 @@ import com.alexu.cse223.labyrinth.testsupport.TestMazes;
 /** Tests of {@link ShortestPathChaseStrategy}. Owner: Role 3 (Strategies) · UML: diagram 06 */
 class ShortestPathChaseStrategyTest {
 
-    private final ShortestPathChaseStrategy strategy = new ShortestPathChaseStrategy(new BfsPathFinder());
+    private final ShortestPathChaseStrategy strategy = new ShortestPathChaseStrategy(new AStarPathFinder());
 
     @Test
     void descriptor_isHardWithFourEnemies() {
         assertEquals(new LevelDescriptor("hard", "Hard", 4), strategy.levelDescriptor());
+    }
+
+    @Test
+    void heroBeyondDetectionRange_enemyPatrolsInsteadOfChasing() {
+        Maze maze = TestMazes.fromRows("corridor",
+                "#############",
+                "#S.........E#",
+                "#############");
+        Position from = new Position(5, 1);
+        Position hero = new Position(9, 1); // 4 cells away
+        // in range: hunts the hero, one step to the right
+        assertEquals(new Position(6, 1), new ShortestPathChaseStrategy(new AStarPathFinder(), 4)
+                .nextPosition(from, ctx(maze, hero, NO_RANDOMNESS)));
+        // out of range: the fixed patrol rule decides (first free neighbour for this cell), not the hero
+        assertEquals(new Position(4, 1), new ShortestPathChaseStrategy(new AStarPathFinder(), 3)
+                .nextPosition(from, ctx(maze, hero, NO_RANDOMNESS)));
+    }
+
+    @Test
+    void negativeDetectionRange_isRejected() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new ShortestPathChaseStrategy(new AStarPathFinder(), -1));
     }
 
     @Test
@@ -41,7 +63,7 @@ class ShortestPathChaseStrategyTest {
                 "#E######");
         Position enemy = new Position(1, 1);
         Position hero = new Position(4, 1);
-        // greedy would try RIGHT into the wall side; BFS goes DOWN along the shortest detour
+        // greedy would try RIGHT into the wall side; A* goes DOWN along the shortest detour
         assertEquals(new Position(1, 2), strategy.nextPosition(enemy, ctx(maze, hero, NO_RANDOMNESS)));
     }
 

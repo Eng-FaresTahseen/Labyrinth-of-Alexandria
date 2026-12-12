@@ -8,7 +8,7 @@ Diagram numbers refer to `docs/uml/NN_*.puml`.
 | Req. | Requirement | Covered by | Status |
 |---|---|---|---|
 | 2.1 | W×H grid, 8 ≤ W, H ≤ 40, six cell types | `Maze`, `CellType` (05); `MazeValidator` size check (07) | ✅ |
-| 2.1 | Exactly one ENTRANCE, at least one EXIT, EXIT reachable; loader rejects otherwise | `MazeValidator` + `BfsPathFinder` → `InvalidMazeException` (07, D10) | ✅ |
+| 2.1 | Exactly one ENTRANCE, at least one EXIT, EXIT reachable; loader rejects otherwise | `MazeValidator` → `InvalidMazeException` (07, D10) | ✅ |
 | 2.1 | Loopholes in pairs, no life lost, no immediate re-trigger | `Maze.loopholePairs`, `loopholePartner()` (05); activity 12; D4 | ✅ |
 | 2.1 | At least two mazes, loadable by id | `MazeCatalogue.load(mazeId)`, `GET /api/mazes` (07, 09); D11 | ⏳ the maze files themselves |
 | 2.2 | Turn order: hero → cell effect → enemies → re-check → gem → HUD | Activity 12; sequences 03, 04; scenario | ✅ |
