@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventBus.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.events</a> &gt; <span class="el_source">EventBus.java</span></div><h1>EventBus.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.events;
+
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * The subject of the Observer pattern. The engine publishes events here and does not know who
+ * listens. Delivery is synchronous: {@link #publish(GameEvent)} returns only after every listener
+ * has been called, in registration order.
+ *
+ * &lt;p&gt;Listeners live in a {@link CopyOnWriteArrayList}, so a listener may register or unregister
+ * (even itself) while an event is being delivered, and concurrent requests never corrupt the list.
+ *
+ * &lt;p&gt;Owner: Role 1 (Model + Events) · UML: diagram 08&lt;/p&gt;
+ */
+<span class="fc" id="L16">public class EventBus {</span>
+
+<span class="fc" id="L18">    private final CopyOnWriteArrayList&lt;GameEventListener&gt; listeners = new CopyOnWriteArrayList&lt;&gt;();</span>
+
+    /**
+     * Adds a listener. Registering the same listener twice has no effect, so it is never called
+     * twice for one event.
+     *
+     * @param listener the listener to add; must not be null
+     * @throws NullPointerException if {@code listener} is null
+     */
+    public void register(GameEventListener listener) {
+<span class="fc" id="L28">        Objects.requireNonNull(listener, &quot;listener&quot;);</span>
+<span class="fc" id="L29">        listeners.addIfAbsent(listener);</span>
+<span class="fc" id="L30">    }</span>
+
+    /**
+     * Removes a listener. Has no effect if it was never registered. Events already being delivered
+     * may still reach it.
+     *
+     * @param listener the listener to remove
+     */
+    public void unregister(GameEventListener listener) {
+<span class="fc" id="L39">        listeners.remove(listener);</span>
+<span class="fc" id="L40">    }</span>
+
+    /**
+     * Delivers an event to every registered listener, one after another, before returning.
+     * Does nothing when there are no listeners. An exception thrown by a listener propagates to the
+     * caller and the listeners after it are skipped.
+     *
+     * @param event the event to deliver; must not be null
+     * @throws NullPointerException if {@code event} is null
+     */
+    public void publish(GameEvent event) {
+<span class="fc" id="L51">        Objects.requireNonNull(event, &quot;event&quot;);</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        for (GameEventListener listener : listeners) {</span>
+<span class="fc" id="L53">            listener.onEvent(event);</span>
+<span class="fc" id="L54">        }</span>
+<span class="fc" id="L55">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -9,6 +9,10 @@ import com.alexu.cse223.labyrinth.domain.model.GameNotFoundException;
 import com.alexu.cse223.labyrinth.domain.model.GameSnapshot;
 import com.alexu.cse223.labyrinth.domain.model.GameStatus;
 import com.alexu.cse223.labyrinth.domain.model.IllegalMoveException;
+import com.alexu.cse223.labyrinth.domain.model.InvalidMazeException;
+import com.alexu.cse223.labyrinth.domain.model.MazeInfo;
+import com.alexu.cse223.labyrinth.domain.model.Score;
+import com.alexu.cse223.labyrinth.domain.model.UnknownLevelException;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 import com.alexu.cse223.labyrinth.domain.model.UnknownMazeException;
 import com.alexu.cse223.labyrinth.facade.GameFacade;
@@ -25,6 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -235,5 +240,115 @@ class GameControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value("easy"))
                 .andExpect(jsonPath("$[0].enemyCount").value(2));
+    }
+
+    @Test
+    void get_returns200WithState() throws Exception {
+        when(facade.getGame("g1")).thenReturn(snapshot("g1"));
+
+        mvc.perform(get("/api/games/g1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gameId").value("g1"))
+                .andExpect(jsonPath("$.lives").value(3))
+                .andExpect(jsonPath("$.score").doesNotExist());
+    }
+
+    @Test
+    void get_finishedGame_carriesScore() throws Exception {
+        GameSnapshot won = new GameSnapshot("g1", "Fares", "easy", GameStatus.WON, 7, 3, 3,
+                List.of("###", "S.E", "###"), new Position(2, 1), 2,
+                List.of(new Position(1, 1)), List.of(new Position(0, 1)), 1,
+                new Score(1, 7, 2, Duration.ofSeconds(42)));
+        when(facade.getGame("g1")).thenReturn(won);
+
+        mvc.perform(get("/api/games/g1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("WON"))
+                .andExpect(jsonPath("$.enemies[0].x").value(1))
+                .andExpect(jsonPath("$.gems[0].x").value(0))
+                .andExpect(jsonPath("$.score.gemsCollected").value(1))
+                .andExpect(jsonPath("$.score.turnsTaken").value(7))
+                .andExpect(jsonPath("$.score.livesRemaining").value(2))
+                .andExpect(jsonPath("$.score.elapsedSeconds").value(42));
+    }
+
+    @Test
+    void hud_returns200() throws Exception {
+        when(facade.getHud("g1")).thenReturn(new HudSnapshot(2, new Position(4, 5), 9, 45.0, "NE", 1, "hard"));
+
+        mvc.perform(get("/api/games/g1/hud"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lives").value(2))
+                .andExpect(jsonPath("$.x").value(4))
+                .andExpect(jsonPath("$.y").value(5))
+                .andExpect(jsonPath("$.turn").value(9))
+                .andExpect(jsonPath("$.bearingDegrees").value(45.0))
+                .andExpect(jsonPath("$.compass8").value("NE"))
+                .andExpect(jsonPath("$.gemsCollected").value(1))
+                .andExpect(jsonPath("$.levelId").value("hard"));
+    }
+
+    @Test
+    void hud_unknownGame_404_ErrorDto() throws Exception {
+        when(facade.getHud("nope")).thenThrow(new GameNotFoundException("No game with id nope"));
+
+        assertErrorDto(mvc.perform(get("/api/games/nope/hud")), 404, "/api/games/nope/hud");
+    }
+
+    @Test
+    void restart_unknown_404_ErrorDto() throws Exception {
+        when(facade.restart("nope")).thenThrow(new GameNotFoundException("No game with id nope"));
+
+        assertErrorDto(mvc.perform(post("/api/games/nope/restart")), 404, "/api/games/nope/restart");
+    }
+
+    @Test
+    void start_unknownLevel_400_ErrorDto() throws Exception {
+        when(facade.startGame(any())).thenThrow(new UnknownLevelException("nightmare"));
+
+        assertErrorDto(mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"mazeId\":\"upper-gallery\",\"levelId\":\"nightmare\"}")), 400, "/api/games");
+    }
+
+    @Test
+    void start_invalidMaze_400_ErrorDto() throws Exception {
+        when(facade.startGame(any())).thenThrow(new InvalidMazeException("exit unreachable"));
+
+        assertErrorDto(mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"mazeId\":\"broken\",\"levelId\":\"easy\"}")), 400, "/api/games");
+    }
+
+    @Test
+    void start_blankPlayerName_defaultsToPlayer() throws Exception {
+        when(facade.startGame(any(StartGameCommand.class))).thenReturn(snapshot("g1"));
+
+        mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"playerName\":\"  \",\"mazeId\":\"upper-gallery\",\"levelId\":\"easy\"}"))
+                .andExpect(status().isCreated());
+
+        verify(facade).startGame(new StartGameCommand("Player", "upper-gallery", "easy", null));
+    }
+
+    @Test
+    void start_blankMazeId_400_ErrorDto() throws Exception {
+        assertErrorDto(mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"mazeId\":\" \",\"levelId\":\"easy\"}")), 400, "/api/games");
+    }
+
+    @Test
+    void start_emptyBody_400_ErrorDto() throws Exception {
+        assertErrorDto(mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON)), 400, "/api/games");
+    }
+
+    @Test
+    void mazes_returns200() throws Exception {
+        when(facade.listMazes()).thenReturn(List.of(new MazeInfo("upper-gallery", "Upper Gallery", 21, 15)));
+
+        mvc.perform(get("/api/mazes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("upper-gallery"))
+                .andExpect(jsonPath("$[0].name").value("Upper Gallery"))
+                .andExpect(jsonPath("$[0].width").value(21))
+                .andExpect(jsonPath("$[0].height").value(15));
     }
 }

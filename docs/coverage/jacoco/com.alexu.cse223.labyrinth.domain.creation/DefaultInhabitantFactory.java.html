@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DefaultInhabitantFactory.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">DefaultInhabitantFactory.java</span></div><h1>DefaultInhabitantFactory.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.Direction;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.Gem;
+import com.alexu.cse223.labyrinth.domain.model.LevelDescriptor;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.alexu.cse223.labyrinth.domain.model.RandomSource;
+
+/**
+ * Default implementation of InhabitantFactory.
+ *
+ * &lt;p&gt;Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07&lt;/p&gt;
+ */
+public class DefaultInhabitantFactory implements InhabitantFactory {
+
+    /** Creates the DefaultInhabitantFactory with its default settings; it keeps no state outside its own fields. */
+<span class="fc" id="L30">    public DefaultInhabitantFactory() {</span>
+<span class="fc" id="L31">    }</span>
+
+    /** Minimum straight-line (Manhattan) distance between a spawn cell and the ENTRANCE. */
+    private static final int MIN_ENEMY_ENTRANCE_DISTANCE = 4;
+
+    /** Minimum number of steps the hero needs to walk from the ENTRANCE to a spawn cell (D28). */
+    static final int MIN_ENEMY_WALKING_DISTANCE = 6;
+
+    /** Smallest group of connected FLOOR cells an enemy may spawn in, so it can always move (D28). */
+    static final int MIN_ENEMY_AREA = 3;
+
+    /**
+     * {@inheritDoc}
+     *
+     * &lt;p&gt;Spawn cells are chosen in tiers, taking the first tier with enough cells (D28):
+     * &lt;ol&gt;
+     *   &lt;li&gt;FLOOR cells that are at least {@value #MIN_ENEMY_WALKING_DISTANCE} walking steps and
+     *       {@value #MIN_ENEMY_ENTRANCE_DISTANCE} Manhattan steps from the ENTRANCE, and that lie in
+     *       a group of at least {@value #MIN_ENEMY_AREA} connected FLOOR cells (so the enemy is not
+     *       born frozen in a one- or two-cell pocket between a well and a loophole);&lt;/li&gt;
+     *   &lt;li&gt;the same without the area condition;&lt;/li&gt;
+     *   &lt;li&gt;FLOOR cells at least {@value #MIN_ENEMY_ENTRANCE_DISTANCE} Manhattan steps away;&lt;/li&gt;
+     *   &lt;li&gt;every FLOOR cell.&lt;/li&gt;
+     * &lt;/ol&gt;
+     * Candidates are kept in row-major order and exactly one {@code nextInt} is drawn per enemy,
+     * so a seeded game always places its enemies on the same cells.
+     */
+    @Override
+    public List&lt;Enemy&gt; createEnemies(Maze maze, LevelDescriptor level, RandomSource random) {
+<span class="fc" id="L60">        Objects.requireNonNull(maze, &quot;maze must not be null&quot;);</span>
+<span class="fc" id="L61">        Objects.requireNonNull(level, &quot;level must not be null&quot;);</span>
+<span class="fc" id="L62">        Objects.requireNonNull(random, &quot;random source must not be null&quot;);</span>
+
+<span class="fc" id="L64">        int enemyCount = level.enemyCount();</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (enemyCount &lt; 2) {</span>
+<span class="fc" id="L66">            throw new IllegalArgumentException(&quot;A level must have at least two enemies&quot;);</span>
+        }
+
+<span class="fc" id="L69">        Position entrance = maze.entrancePosition();</span>
+<span class="fc" id="L70">        List&lt;Position&gt; floorPositions = maze.freeFloorCells();</span>
+<span class="fc" id="L71">        Map&lt;Position, Integer&gt; walking = walkingDistances(maze, entrance);</span>
+<span class="fc" id="L72">        Map&lt;Position, Integer&gt; area = floorAreaSizes(maze);</span>
+
+<span class="fc" id="L74">        List&lt;Position&gt; farAndRoomy = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L75">        List&lt;Position&gt; far = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L76">        List&lt;Position&gt; notAdjacent = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        for (Position position : floorPositions) {</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">            boolean manhattanOk = entrance == null</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">                    || position.manhattanTo(entrance) &gt;= MIN_ENEMY_ENTRANCE_DISTANCE;</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">            boolean walkingOk = walking.getOrDefault(position, Integer.MAX_VALUE) &gt;= MIN_ENEMY_WALKING_DISTANCE;</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            if (manhattanOk) {</span>
+<span class="fc" id="L82">                notAdjacent.add(position);</span>
+            }
+<span class="fc bfc" id="L84" title="All 4 branches covered.">            if (manhattanOk &amp;&amp; walkingOk) {</span>
+<span class="fc" id="L85">                far.add(position);</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">                if (area.get(position) &gt;= MIN_ENEMY_AREA) {</span>
+<span class="fc" id="L87">                    farAndRoomy.add(position);</span>
+                }
+            }
+<span class="fc" id="L90">        }</span>
+
+<span class="fc" id="L92">        List&lt;Position&gt; availablePositions = floorPositions;</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        for (List&lt;Position&gt; tier : List.of(farAndRoomy, far, notAdjacent)) {</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">            if (tier.size() &gt;= enemyCount) {</span>
+<span class="fc" id="L95">                availablePositions = tier;</span>
+<span class="fc" id="L96">                break;</span>
+            }
+<span class="fc" id="L98">        }</span>
+<span class="fc" id="L99">        availablePositions = new ArrayList&lt;&gt;(availablePositions);</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (enemyCount &gt; availablePositions.size()) {</span>
+<span class="fc" id="L101">            throw new IllegalArgumentException(</span>
+                    &quot;Level requires &quot; + enemyCount + &quot; enemies, but the maze has only &quot;
+<span class="fc" id="L103">                            + availablePositions.size() + &quot; free FLOOR cells&quot;);</span>
+        }
+
+<span class="fc" id="L106">        List&lt;Enemy&gt; enemies = new ArrayList&lt;&gt;(enemyCount);</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        for (int id = 0; id &lt; enemyCount; id++) {</span>
+<span class="fc" id="L108">            int positionIndex = random.nextInt(availablePositions.size());</span>
+<span class="fc" id="L109">            Position position = availablePositions.remove(positionIndex);</span>
+<span class="fc" id="L110">            enemies.add(new Enemy(id, position));</span>
+        }
+<span class="fc" id="L112">        return List.copyOf(enemies);</span>
+    }
+
+
+    /**
+     * Breadth-first walking distance of every cell the hero can reach from the ENTRANCE, through
+     * every cell except WALL and WELL, including the jump from a LOOPHOLE to its partner.
+     * Cells she cannot reach are missing from the map (and count as far away).
+     */
+    private static Map&lt;Position, Integer&gt; walkingDistances(Maze maze, Position entrance) {
+<span class="fc" id="L122">        Map&lt;Position, Integer&gt; distance = new HashMap&lt;&gt;();</span>
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">        if (entrance == null) {</span>
+<span class="nc" id="L124">            return distance;</span>
+        }
+<span class="fc" id="L126">        Deque&lt;Position&gt; queue = new ArrayDeque&lt;&gt;();</span>
+<span class="fc" id="L127">        distance.put(entrance, 0);</span>
+<span class="fc" id="L128">        queue.add(entrance);</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        while (!queue.isEmpty()) {</span>
+<span class="fc" id="L130">            Position current = queue.remove();</span>
+<span class="fc" id="L131">            int next = distance.get(current) + 1;</span>
+<span class="fc" id="L132">            List&lt;Position&gt; neighbours = new ArrayList&lt;&gt;(5);</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">            for (Direction d : Direction.values()) {</span>
+<span class="fc" id="L134">                neighbours.add(current.step(d));</span>
+            }
+<span class="fc bfc" id="L136" title="All 2 branches covered.">            if (maze.cellAt(current) == CellType.LOOPHOLE) {</span>
+<span class="fc" id="L137">                neighbours.add(maze.loopholePartner(current));</span>
+            }
+<span class="fc bfc" id="L139" title="All 2 branches covered.">            for (Position n : neighbours) {</span>
+<span class="fc bfc" id="L140" title="All 4 branches covered.">                if (maze.isInside(n) &amp;&amp; !distance.containsKey(n)</span>
+<span class="fc bfc" id="L141" title="All 4 branches covered.">                        &amp;&amp; maze.cellAt(n) != CellType.WALL &amp;&amp; maze.cellAt(n) != CellType.WELL) {</span>
+<span class="fc" id="L142">                    distance.put(n, next);</span>
+<span class="fc" id="L143">                    queue.add(n);</span>
+                }
+<span class="fc" id="L145">            }</span>
+<span class="fc" id="L146">        }</span>
+<span class="fc" id="L147">        return distance;</span>
+    }
+
+    /** For every FLOOR cell, the size of the group of FLOOR cells connected to it (enemy ground). */
+    private static Map&lt;Position, Integer&gt; floorAreaSizes(Maze maze) {
+<span class="fc" id="L152">        Map&lt;Position, Integer&gt; size = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        for (Position start : maze.freeFloorCells()) {</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">            if (size.containsKey(start)) {</span>
+<span class="fc" id="L155">                continue;</span>
+            }
+<span class="fc" id="L157">            List&lt;Position&gt; group = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L158">            Set&lt;Position&gt; seen = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L159">            Deque&lt;Position&gt; queue = new ArrayDeque&lt;&gt;();</span>
+<span class="fc" id="L160">            seen.add(start);</span>
+<span class="fc" id="L161">            queue.add(start);</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">            while (!queue.isEmpty()) {</span>
+<span class="fc" id="L163">                Position current = queue.remove();</span>
+<span class="fc" id="L164">                group.add(current);</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">                for (Direction d : Direction.values()) {</span>
+<span class="fc" id="L166">                    Position n = current.step(d);</span>
+<span class="fc bfc" id="L167" title="All 6 branches covered.">                    if (maze.isInside(n) &amp;&amp; maze.cellAt(n) == CellType.FLOOR &amp;&amp; seen.add(n)) {</span>
+<span class="fc" id="L168">                        queue.add(n);</span>
+                    }
+                }
+<span class="fc" id="L171">            }</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">            for (Position p : group) {</span>
+<span class="fc" id="L173">                size.put(p, group.size());</span>
+<span class="fc" id="L174">            }</span>
+<span class="fc" id="L175">        }</span>
+<span class="fc" id="L176">        return size;</span>
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Gem createGem(Position position) {
+<span class="fc" id="L182">        return new Gem(Objects.requireNonNull(position, &quot;position must not be null&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

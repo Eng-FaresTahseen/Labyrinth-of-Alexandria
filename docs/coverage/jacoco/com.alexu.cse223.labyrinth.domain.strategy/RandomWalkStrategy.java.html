@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RandomWalkStrategy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.strategy</a> &gt; <span class="el_source">RandomWalkStrategy.java</span></div><h1>RandomWalkStrategy.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.strategy;
+
+import java.util.List;
+
+import org.springframework.stereotype.Component;
+
+import com.alexu.cse223.labyrinth.domain.model.EnemyMovementStrategy;
+import com.alexu.cse223.labyrinth.domain.model.LevelDescriptor;
+import com.alexu.cse223.labyrinth.domain.model.MovementContext;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * Easy level: the enemy wanders blindly, choosing uniformly among its legal neighbours.
+ * It is also the fallback of {@link GreedyChaseStrategy} when the hero is out of range.
+ *
+ * &lt;p&gt;Owner: Role 3 (Strategies) · UML: diagram 06&lt;/p&gt;
+ */
+@Component
+<span class="fc" id="L19">public class RandomWalkStrategy implements EnemyMovementStrategy {</span>
+
+    /** Level id used in requests and in {@code SessionConfig}. */
+    public static final String LEVEL_ID = &quot;easy&quot;;
+
+<span class="fc" id="L24">    private static final LevelDescriptor DESCRIPTOR = new LevelDescriptor(LEVEL_ID, &quot;Easy&quot;, 2);</span>
+
+    /** @return the &quot;easy&quot; descriptor: display name &quot;Easy&quot;, 2 enemies */
+    @Override
+    public LevelDescriptor levelDescriptor() {
+<span class="fc" id="L29">        return DESCRIPTOR;</span>
+    }
+
+    /**
+     * Picks one legal neighbour uniformly at random. Draws exactly one number from
+     * {@code ctx.random()} when at least one move exists, and none when the enemy is blocked,
+     * so a seed replays identically.
+     *
+     * @param from the enemy's current position
+     * @param ctx  the maze, hero position, cells of the other enemies and the random source
+     * @return a FLOOR neighbour not held by another enemy, or {@code from} when none exists
+     */
+    @Override
+    public Position nextPosition(Position from, MovementContext ctx) {
+<span class="fc" id="L43">        List&lt;Position&gt; legal = ctx.legalNeighbours(from);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (legal.isEmpty()) {</span>
+<span class="fc" id="L45">            return from;</span>
+        }
+<span class="fc" id="L47">        return legal.get(ctx.random().nextInt(legal.size()));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

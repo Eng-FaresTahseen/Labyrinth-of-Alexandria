@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LegacyTextMazeReader.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.adapter</a> &gt; <span class="el_source">LegacyTextMazeReader.java</span></div><h1>LegacyTextMazeReader.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.adapter;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+import com.alexu.cse223.labyrinth.domain.model.InvalidMazeException;
+
+/**
+ * Adaptee: reads a legacy .txt maze into a raw char grid (comment lines start with ';').
+ *
+ * &lt;p&gt;Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07&lt;/p&gt;
+ */
+<span class="fc" id="L19">public class LegacyTextMazeReader {</span>
+
+    /**
+     * Reads a legacy maze resource into a raw character grid, omitting lines that start with
+     * {@code ;}.
+     *
+     * @param resource absolute classpath resource name
+     * @return the resource's rows as a two-dimensional character array
+     * @throws NullPointerException if {@code resource} is null
+     * @throws InvalidMazeException if the resource is missing, unreadable, or contains no rows
+     */
+    public char[][] readGrid(String resource) {
+<span class="fc" id="L31">        Objects.requireNonNull(resource, &quot;resource must not be null&quot;);</span>
+<span class="fc" id="L32">        InputStream resourceStream = LegacyTextMazeReader.class.getResourceAsStream(resource);</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (resourceStream == null) {</span>
+<span class="fc" id="L34">            throw new InvalidMazeException(&quot;Maze resource not found: &quot; + resource);</span>
+        }
+
+<span class="fc" id="L37">        List&lt;String&gt; rows = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L38">        try (BufferedReader reader = new BufferedReader(</span>
+                new InputStreamReader(resourceStream, StandardCharsets.UTF_8))) {
+            String line;
+<span class="fc bfc" id="L41" title="All 2 branches covered.">            while ((line = reader.readLine()) != null) {</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">                if (!line.startsWith(&quot;;&quot;)) {</span>
+<span class="fc" id="L43">                    rows.add(line);</span>
+                }
+            }
+<span class="nc" id="L46">        } catch (IOException exception) {</span>
+<span class="nc" id="L47">            throw new InvalidMazeException(</span>
+<span class="nc" id="L48">                    &quot;Could not read maze resource &quot; + resource + &quot;: &quot; + exception.getMessage());</span>
+<span class="fc" id="L49">        }</span>
+
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">        if (rows.isEmpty()) {</span>
+<span class="nc" id="L52">            throw new InvalidMazeException(&quot;Maze resource contains no grid rows: &quot; + resource);</span>
+        }
+
+<span class="fc" id="L55">        char[][] grid = new char[rows.size()][];</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        for (int row = 0; row &lt; rows.size(); row++) {</span>
+<span class="fc" id="L57">            grid[row] = rows.get(row).toCharArray();</span>
+        }
+<span class="fc" id="L59">        return grid;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
