@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HeroMoved.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.events</a> &gt; <span class="el_source">HeroMoved.java</span></div><h1>HeroMoved.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.events;
+
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+import java.util.Objects;
+
+/**
+ * Published when the hero walks onto a new cell after a legal move. A respawn does not publish it
+ * (see {@link LifeLost}) and neither does a teleport (see {@link TeleportedThroughLoophole}).
+ *
+ * &lt;p&gt;Owner: Role 1 (Model + Events) · UML: diagram 08&lt;/p&gt;
+ */
+public class HeroMoved extends GameEvent {
+
+    private final Position from;
+    private final Position to;
+
+    /**
+     * @param gameId the game
+     * @param turn   the turn counter after the move
+     * @param from   the cell the hero left; must not be null
+     * @param to     the cell the hero entered; must not be null
+     * @throws NullPointerException if an argument is null
+     */
+    public HeroMoved(String gameId, int turn, Position from, Position to) {
+<span class="fc" id="L26">        super(gameId, turn);</span>
+<span class="fc" id="L27">        this.from = Objects.requireNonNull(from, &quot;from&quot;);</span>
+<span class="fc" id="L28">        this.to = Objects.requireNonNull(to, &quot;to&quot;);</span>
+<span class="fc" id="L29">    }</span>
+
+    /** @return the cell the hero left */
+    public Position from() {
+<span class="fc" id="L33">        return from;</span>
+    }
+
+    /** @return the cell the hero entered */
+    public Position to() {
+<span class="fc" id="L38">        return to;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

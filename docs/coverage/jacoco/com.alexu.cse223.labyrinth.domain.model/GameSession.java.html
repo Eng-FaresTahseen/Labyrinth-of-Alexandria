@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameSession.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.model</a> &gt; <span class="el_source">GameSession.java</span></div><h1>GameSession.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.model;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * One running (or finished) game: the maze, the hero, the enemies, the gems and the counters.
+ *
+ * &lt;p&gt;GameSession is the only mutable aggregate of the model. It holds state and keeps it
+ * consistent (counters, the gem list, the status), but it does not apply any game rule: the
+ * engine decides what happens and calls the methods below. It never reads the clock; the
+ * start and end times are passed in, so tests with a fixed clock get exact scores.
+ *
+ * &lt;p&gt;Not thread-safe: the facade must not play two turns of the same game at once.
+ * 
+ * &lt;p&gt;Owner: Role 1 (Model + Events)&lt;/p&gt;
+ */
+public class GameSession {
+
+    private final String id;
+    private final String playerName;
+    private final SessionConfig config;
+    private final Maze maze;
+    private final Hero hero;
+    private final List&lt;Enemy&gt; enemies;
+<span class="fc" id="L33">    private final List&lt;Gem&gt; gems = new ArrayList&lt;&gt;();</span>
+    private final EnemyMovementStrategy strategy;
+    private final RandomSource random;
+    private final Instant startedAt;
+
+    private Instant endedAt;
+    private int turn;
+    private int gemsCollected;
+<span class="fc" id="L41">    private GameStatus status = GameStatus.IN_PROGRESS;</span>
+
+    /**
+     * Creates a session in the IN_PROGRESS state at turn 0 with no gems on the board.
+     * The enemy list is copied, but the Maze, Hero and Enemy objects are used as given, so the
+     * caller must not share them with another game.
+     *
+     * @param id         the game id; must not be null
+     * @param playerName the player's name; must not be null
+     * @param config     the settings the game was built with; must not be null
+     * @param maze       this game's own copy of the maze; must not be null
+     * @param hero       the hero, normally standing on the entrance; must not be null
+     * @param enemies    the enemies in the order the engine will move them; must not be null
+     * @param strategy   the level's movement strategy; must not be null
+     * @param random     this game's random source; must not be null
+     * @param startedAt  the moment the game was built, from the injected Clock; must not be null
+     * @throws NullPointerException if any argument is null
+     */
+    public GameSession(String id, String playerName, SessionConfig config, Maze maze, Hero hero,
+                       List&lt;Enemy&gt; enemies, EnemyMovementStrategy strategy, RandomSource random,
+<span class="fc" id="L61">                       Instant startedAt) {</span>
+<span class="fc" id="L62">        this.id = Objects.requireNonNull(id, &quot;id&quot;);</span>
+<span class="fc" id="L63">        this.playerName = Objects.requireNonNull(playerName, &quot;playerName&quot;);</span>
+<span class="fc" id="L64">        this.config = Objects.requireNonNull(config, &quot;config&quot;);</span>
+<span class="fc" id="L65">        this.maze = Objects.requireNonNull(maze, &quot;maze&quot;);</span>
+<span class="fc" id="L66">        this.hero = Objects.requireNonNull(hero, &quot;hero&quot;);</span>
+<span class="fc" id="L67">        this.enemies = new ArrayList&lt;&gt;(Objects.requireNonNull(enemies, &quot;enemies&quot;));</span>
+<span class="fc" id="L68">        this.strategy = Objects.requireNonNull(strategy, &quot;strategy&quot;);</span>
+<span class="fc" id="L69">        this.random = Objects.requireNonNull(random, &quot;random&quot;);</span>
+<span class="fc" id="L70">        this.startedAt = Objects.requireNonNull(startedAt, &quot;startedAt&quot;);</span>
+<span class="fc" id="L71">    }</span>
+
+    /**
+     * Returns the game id.
+     *
+     * @return the game id
+     */
+    public String id() {
+<span class="fc" id="L79">        return id;</span>
+    }
+
+    /**
+     * Returns the player's name.
+     *
+     * @return the player's name
+     */
+    public String playerName() {
+<span class="fc" id="L88">        return playerName;</span>
+    }
+
+    /**
+     * Returns the settings fixed at creation, including the resolved seed.
+     *
+     * @return the settings fixed at creation, including the resolved seed
+     */
+    public SessionConfig config() {
+<span class="fc" id="L97">        return config;</span>
+    }
+
+    /**
+     * Returns this game's own maze copy.
+     *
+     * @return this game's own maze copy
+     */
+    public Maze maze() {
+<span class="fc" id="L106">        return maze;</span>
+    }
+
+    /**
+     * Returns the live hero object; only the engine should change it.
+     *
+     * @return the live hero object; only the engine should change it
+     */
+    public Hero hero() {
+<span class="fc" id="L115">        return hero;</span>
+    }
+
+    /**
+     * Returns the enemies in the order the engine moves them. That order is fixed for the whole
+     * game, which keeps a seeded game replayable.
+     *
+     * @return an unmodifiable view of the live enemy objects
+     */
+    public List&lt;Enemy&gt; enemies() {
+<span class="fc" id="L125">        return Collections.unmodifiableList(enemies);</span>
+    }
+
+    /**
+     * Returns an unmodifiable view of the gems currently on the board, oldest first.
+     *
+     * @return an unmodifiable view of the gems currently on the board, oldest first
+     */
+    public List&lt;Gem&gt; gems() {
+<span class="fc" id="L134">        return Collections.unmodifiableList(gems);</span>
+    }
+
+    /**
+     * Returns the movement strategy chosen when the game was created.
+     *
+     * @return the movement strategy chosen when the game was created
+     */
+    public EnemyMovementStrategy strategy() {
+<span class="fc" id="L143">        return strategy;</span>
+    }
+
+    /**
+     * Returns this game's random source; the only allowed source of randomness.
+     *
+     * @return this game's random source; the only allowed source of randomness
+     */
+    public RandomSource random() {
+<span class="fc" id="L152">        return random;</span>
+    }
+
+    /**
+     * Returns IN_PROGRESS, WON or LOST.
+     *
+     * @return IN_PROGRESS, WON or LOST
+     */
+    public GameStatus status() {
+<span class="fc" id="L161">        return status;</span>
+    }
+
+    /**
+     * Returns the number of turns played; rejected moves do not count.
+     *
+     * @return the number of turns played; rejected moves do not count
+     */
+    public int turn() {
+<span class="fc" id="L170">        return turn;</span>
+    }
+
+    /**
+     * Returns the number of gems the hero has picked up.
+     *
+     * @return the number of gems the hero has picked up
+     */
+    public int gemsCollected() {
+<span class="fc" id="L179">        return gemsCollected;</span>
+    }
+
+    /**
+     * Returns the moment the game was built.
+     *
+     * @return the moment the game was built
+     */
+    public Instant startedAt() {
+<span class="fc" id="L188">        return startedAt;</span>
+    }
+
+    /**
+     * Returns the moment the game ended, or empty while it is IN_PROGRESS.
+     *
+     * @return the moment the game ended, or empty while it is IN_PROGRESS
+     */
+    public Optional&lt;Instant&gt; endedAt() {
+<span class="fc" id="L197">        return Optional.ofNullable(endedAt);</span>
+    }
+
+    /**
+     * Returns true once the status is WON or LOST; such a game accepts no more moves.
+     *
+     * @return true once the status is WON or LOST; such a game accepts no more moves
+     */
+    public boolean isFinished() {
+<span class="fc bfc" id="L206" title="All 2 branches covered.">        return status != GameStatus.IN_PROGRESS;</span>
+    }
+
+    /** Counts one more turn. The engine calls it only for a legal move, never for a rejected one. */
+    public void nextTurn() {
+<span class="fc" id="L211">        turn++;</span>
+<span class="fc" id="L212">    }</span>
+
+    /**
+     * Finds the enemy standing on a cell.
+     *
+     * @param p the cell to look at; must not be null
+     * @return the first enemy in list order standing on {@code p}, or empty if there is none
+     */
+    public Optional&lt;Enemy&gt; enemyAt(Position p) {
+<span class="fc bfc" id="L221" title="All 2 branches covered.">        for (Enemy e : enemies) {</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">            if (e.position().equals(p)) {</span>
+<span class="fc" id="L223">                return Optional.of(e);</span>
+            }
+<span class="fc" id="L225">        }</span>
+<span class="fc" id="L226">        return Optional.empty();</span>
+    }
+
+    /**
+     * Finds the gem lying on a cell.
+     *
+     * @param p the cell to look at; must not be null
+     * @return the gem on {@code p}, or empty if there is none
+     */
+    public Optional&lt;Gem&gt; gemAt(Position p) {
+<span class="fc bfc" id="L236" title="All 2 branches covered.">        for (Gem g : gems) {</span>
+<span class="fc bfc" id="L237" title="All 2 branches covered.">            if (g.position().equals(p)) {</span>
+<span class="fc" id="L238">                return Optional.of(g);</span>
+            }
+<span class="fc" id="L240">        }</span>
+<span class="fc" id="L241">        return Optional.empty();</span>
+    }
+
+    /**
+     * Returns the cells all enemies stand on right now.
+     *
+     * @return a new set, iterated in enemy list order; changing it does not affect the game
+     */
+    public Set&lt;Position&gt; enemyPositions() {
+<span class="fc" id="L250">        Set&lt;Position&gt; result = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L251" title="All 2 branches covered.">        for (Enemy e : enemies) {</span>
+<span class="fc" id="L252">            result.add(e.position());</span>
+<span class="fc" id="L253">        }</span>
+<span class="fc" id="L254">        return result;</span>
+    }
+
+    /**
+     * Sends every enemy back to its spawn cell. The engine calls this after each life the hero
+     * loses, so that she does not respawn on the ENTRANCE straight into the enemies that just
+     * caught her (D27). Does nothing to the hero, the gems or the turn counter.
+     */
+    public void returnEnemiesHome() {
+<span class="fc bfc" id="L263" title="All 2 branches covered.">        for (Enemy e : enemies) {</span>
+<span class="fc" id="L264">            e.returnHome();</span>
+<span class="fc" id="L265">        }</span>
+<span class="fc" id="L266">    }</span>
+
+    /**
+     * Puts a gem on the board. It does not check the gem limit or whether the cell is free:
+     * {@code GemSpawner} decides that before calling.
+     *
+     * @param gem the gem to add; must not be null
+     * @throws NullPointerException if {@code gem} is null
+     */
+    public void addGem(Gem gem) {
+<span class="fc" id="L276">        gems.add(Objects.requireNonNull(gem, &quot;gem&quot;));</span>
+<span class="fc" id="L277">    }</span>
+
+    /**
+     * Removes a gem from the board and counts it as collected. The engine calls only this
+     * method when the hero picks a gem up; it does not change the hero's lives.
+     *
+     * @param gem the gem to collect; must be one currently on the board
+     * @throws IllegalArgumentException if the gem is not on the board (for example it was
+     *                                  already collected), in which case nothing changes
+     */
+    public void collectGem(Gem gem) {
+<span class="fc bfc" id="L288" title="All 2 branches covered.">        if (!gems.remove(gem)) {</span>
+<span class="fc" id="L289">            throw new IllegalArgumentException(&quot;Gem is not on the board: &quot; + gem.position());</span>
+        }
+<span class="fc" id="L291">        gemsCollected++;</span>
+<span class="fc" id="L292">    }</span>
+
+    /**
+     * Ends the game with the given result and records the end time.
+     *
+     * @param result WON or LOST
+     * @param now    the end time, from the injected Clock; must not be null
+     * @throws IllegalArgumentException if {@code result} is IN_PROGRESS
+     * @throws IllegalStateException    if the game has already finished
+     * @throws NullPointerException     if an argument is null
+     */
+    public void finish(GameStatus result, Instant now) {
+<span class="fc" id="L304">        Objects.requireNonNull(result, &quot;result&quot;);</span>
+<span class="fc" id="L305">        Objects.requireNonNull(now, &quot;now&quot;);</span>
+<span class="fc bfc" id="L306" title="All 2 branches covered.">        if (result == GameStatus.IN_PROGRESS) {</span>
+<span class="fc" id="L307">            throw new IllegalArgumentException(&quot;A game cannot finish as IN_PROGRESS&quot;);</span>
+        }
+<span class="fc bfc" id="L309" title="All 2 branches covered.">        if (isFinished()) {</span>
+<span class="fc" id="L310">            throw new IllegalStateException(&quot;Game &quot; + id + &quot; has already finished&quot;);</span>
+        }
+<span class="fc" id="L312">        this.status = result;</span>
+<span class="fc" id="L313">        this.endedAt = now;</span>
+<span class="fc" id="L314">    }</span>
+
+    /**
+     * Computes the final score from the counters and {@code Duration.between(startedAt, endedAt)}.
+     *
+     * @return the score, or empty while the game is IN_PROGRESS
+     */
+    public Optional&lt;Score&gt; score() {
+<span class="fc bfc" id="L322" title="All 2 branches covered.">        if (!isFinished()) {</span>
+<span class="fc" id="L323">            return Optional.empty();</span>
+        }
+<span class="fc" id="L325">        return Optional.of(new Score(gemsCollected, turn, hero.lives(),</span>
+<span class="fc" id="L326">                Duration.between(startedAt, endedAt)));</span>
+    }
+
+    /**
+     * Takes an immutable picture of the game as it is now. Later changes to the session do not
+     * affect it. The grid has one String per row using {@code # . S E O L}.
+     *
+     * @return a snapshot whose score is null while the game is IN_PROGRESS
+     */
+    public GameSnapshot snapshot() {
+<span class="fc" id="L336">        List&lt;String&gt; grid = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L337" title="All 2 branches covered.">        for (int y = 0; y &lt; maze.height(); y++) {</span>
+<span class="fc" id="L338">            StringBuilder row = new StringBuilder();</span>
+<span class="fc bfc" id="L339" title="All 2 branches covered.">            for (int x = 0; x &lt; maze.width(); x++) {</span>
+<span class="fc" id="L340">                row.append(symbolOf(maze.cellAt(new Position(x, y))));</span>
+            }
+<span class="fc" id="L342">            grid.add(row.toString());</span>
+        }
+<span class="fc" id="L344">        List&lt;Position&gt; enemyCells = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L345" title="All 2 branches covered.">        for (Enemy e : enemies) {</span>
+<span class="fc" id="L346">            enemyCells.add(e.position());</span>
+<span class="fc" id="L347">        }</span>
+<span class="fc" id="L348">        List&lt;Position&gt; gemCells = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L349" title="All 2 branches covered.">        for (Gem g : gems) {</span>
+<span class="fc" id="L350">            gemCells.add(g.position());</span>
+<span class="fc" id="L351">        }</span>
+<span class="fc" id="L352">        return new GameSnapshot(id, playerName, config.levelId(), status, turn,</span>
+<span class="fc" id="L353">                maze.width(), maze.height(), grid, hero.position(), hero.lives(),</span>
+<span class="fc" id="L354">                enemyCells, gemCells, gemsCollected, score().orElse(null));</span>
+    }
+
+    private static char symbolOf(CellType type) {
+<span class="fc bfc" id="L358" title="All 6 branches covered.">        return switch (type) {</span>
+<span class="fc" id="L359">            case WALL -&gt; '#';</span>
+<span class="fc" id="L360">            case FLOOR -&gt; '.';</span>
+<span class="fc" id="L361">            case ENTRANCE -&gt; 'S';</span>
+<span class="fc" id="L362">            case EXIT -&gt; 'E';</span>
+<span class="fc" id="L363">            case WELL -&gt; 'O';</span>
+<span class="fc" id="L364">            case LOOPHOLE -&gt; 'L';</span>
+        };
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

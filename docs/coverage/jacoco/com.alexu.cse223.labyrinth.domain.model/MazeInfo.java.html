@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MazeInfo.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.model</a> &gt; <span class="el_source">MazeInfo.java</span></div><h1>MazeInfo.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.model;
+
+/**
+ * Summary of one maze template, as listed by {@code MazeCatalogue.list()} and returned by
+ * {@code GET /api/mazes}. It carries only what a player needs to choose a maze, not the grid.
+ *
+ * &lt;p&gt;Owner: Role 1 (Model + Events) · UML: diagram 07&lt;/p&gt;
+ *
+ * @param id     the maze id used in start-game requests (for example &quot;upper-gallery&quot;)
+ * @param name   the human-readable name shown in the maze picker
+ * @param width  the number of columns of the maze
+ * @param height the number of rows of the maze
+ */
+<span class="fc" id="L14">public record MazeInfo(String id, String name, int width, int height) {</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
