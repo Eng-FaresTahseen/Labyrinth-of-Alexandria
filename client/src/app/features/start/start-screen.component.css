@@ -1,0 +1,242 @@
+:host { display: block; }
+
+.dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none; 
+  z-index: 0;
+  mix-blend-mode: screen; 
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dust { display: none; }
+}
+
+.screen {
+  position: relative;
+  height: 100vh;         
+  height: 100dvh;       
+  overflow: hidden;      
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 24px 16px 6vh;
+  box-sizing: border-box;
+  background:
+    linear-gradient(to top, rgba(10, 6, 2, 0.92) 0%, rgba(10, 6, 2, 0.7) 40%, transparent 72%),
+    url('./start_screen.png') center / cover no-repeat #1a1209;
+  font-family: 'Trajan Pro', Cinzel, 'Palatino Linotype', Georgia, serif;
+  color: #f1dfb4;
+}
+
+.panel {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s;
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+  z-index: 1;
+}
+
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.label {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #d9b66a;
+  text-shadow: 0 1px 3px #000;
+}
+
+/* Stone box: 9-slice so the frame stays crisp at any width. */
+.box {
+  width: 100%;
+  height: 56px;
+  box-sizing: border-box;
+  border: 9px solid transparent;
+  border-image: url('./sec_box.png') 40 fill / 9px / 0 stretch;
+  background: none;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 17px;
+  color: #f1dfb4;
+  outline: none;
+  appearance: none;
+}
+.box::placeholder { color: rgba(241, 223, 180, 0.45); }
+.box:focus-visible { filter: brightness(1.25) drop-shadow(0 0 6px rgba(230, 180, 80, 0.7)); }
+.box:disabled { opacity: 0.55; }
+select.box option { background: #2b241b; color: #f1dfb4; }
+
+.select-wrap { position: relative; display: block; }
+.select-wrap::after {
+  content: '▾';
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #d9b66a;
+}
+
+.note {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: #ffb199;
+  text-shadow: 0 1px 3px #000;
+}
+
+/* Gold primary button: wide 9-slice keeps the cartouches undistorted. */
+.gold {
+  height: 66px;
+  margin-top: 6px;
+  border: solid transparent;
+  border-width: 12px 52px;
+  border-image: url('./pri_box.png') 50 200 fill / 12px 52px / 0 stretch;
+  background: none;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #3a2108;
+  text-shadow: 0 1px 0 rgba(255, 233, 175, 0.55);
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.15s;
+}
+.gold:hover:not(:disabled) { filter: brightness(1.15) drop-shadow(0 0 10px rgba(255, 190, 80, 0.55)); }
+.gold:active:not(:disabled) { transform: translateY(1px); }
+.gold:focus-visible { outline: 2px solid #ffe29a; outline-offset: 2px; }
+.gold:disabled { filter: grayscale(0.7) brightness(0.7); cursor: not-allowed; }
+
+/* "Press any key" gate: covers the form until the first key or click. */
+.gate {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 12vh;
+  background: linear-gradient(to top, rgba(10, 6, 2, 0.75), transparent 55%);
+  cursor: pointer;
+  transition: opacity 0.5s ease, visibility 0.5s;
+}
+.gate p {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #f1dfb4;
+  text-shadow: 0 2px 6px #000;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+.gate.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+@keyframes pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+.panel.shown { opacity: 1; transform: none; }
+
+/* Credits button: top-left corner. */
+.credits-btn {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 20;
+  height: 44px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f1dfb4;
+  background: rgba(10, 6, 2, 0.6);
+  border: 2px solid #d9b66a;
+  border-radius: 22px;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.15s;
+}
+.credits-btn:hover { filter: brightness(1.25) drop-shadow(0 0 6px rgba(230, 180, 80, 0.7)); }
+.credits-btn:active { transform: translateY(1px); }
+.credits-btn:focus-visible { outline: 2px solid #ffe29a; outline-offset: 2px; }
+
+/* Credits panel: dark backdrop, click outside or press Esc to close. */
+.credits-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 6, 2, 0.8);
+}
+.credits {
+  width: min(480px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 24px 28px;
+  text-align: center;
+  color: #f1dfb4;
+  background: #1a1209;
+  border: 2px solid #d9b66a;
+  border-radius: 8px;
+}
+.credits h2 {
+  margin: 0 0 16px;
+  font-size: 24px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #d9b66a;
+}
+.credits-group { margin-bottom: 16px; }
+.credits h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #d9b66a;
+}
+.credits p { margin: 2px 0; font-size: 15px; }
+.credits-close {
+  margin-top: 8px;
+  height: 40px;
+  padding: 0 24px;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #3a2108;
+  background: #d9b66a;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.credits-close:focus-visible { outline: 2px solid #ffe29a; outline-offset: 2px; }
+
+/* "Try again" next to a load error. */
+.retry {
+  margin-left: 10px;
+  height: 30px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f1dfb4;
+  background: rgba(10, 6, 2, 0.6);
+  border: 2px solid #d9b66a;
+  border-radius: 15px;
+  cursor: pointer;
+}
+.retry:hover { filter: brightness(1.25); }
+.retry:focus-visible { outline: 2px solid #ffe29a; outline-offset: 2px; }

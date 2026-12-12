@@ -1,0 +1,13 @@
+<section class="controls" aria-label="Controls">
+  <div class="pad" role="group" aria-label="Direction pad">
+    <button type="button" class="up" aria-label="Up" aria-keyshortcuts="ArrowUp" [disabled]="store.busy()" (click)="move('UP')">▲</button>
+    <button type="button" class="left" aria-label="Left" aria-keyshortcuts="ArrowLeft" [disabled]="store.busy()" (click)="move('LEFT')">◀</button>
+    <img class="pad-hero" src="sprites/hero.svg" alt="" />
+    <button type="button" class="right" aria-label="Right" aria-keyshortcuts="ArrowRight" [disabled]="store.busy()" (click)="move('RIGHT')">▶</button>
+    <button type="button" class="down" aria-label="Down" aria-keyshortcuts="ArrowDown" [disabled]="store.busy()" (click)="move('DOWN')">▼</button>
+  </div>
+  <div class="actions">
+    <button type="button" data-testid="restart" [disabled]="store.busy()" (click)="restart()">Restart</button>
+    <button type="button" class="secondary" data-testid="change-level" (click)="changeLevel()">Change level</button>
+  </div>
+</section>
