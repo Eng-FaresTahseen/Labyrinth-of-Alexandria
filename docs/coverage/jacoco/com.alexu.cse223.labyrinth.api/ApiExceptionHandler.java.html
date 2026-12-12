@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApiExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.api</a> &gt; <span class="el_source">ApiExceptionHandler.java</span></div><h1>ApiExceptionHandler.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.api;
+
+import com.alexu.cse223.labyrinth.api.dto.ErrorDto;
+import com.alexu.cse223.labyrinth.domain.model.GameFinishedException;
+import com.alexu.cse223.labyrinth.domain.model.GameNotFoundException;
+import com.alexu.cse223.labyrinth.domain.model.IllegalMoveException;
+import com.alexu.cse223.labyrinth.domain.model.InvalidMazeException;
+import com.alexu.cse223.labyrinth.domain.model.UnknownLevelException;
+import com.alexu.cse223.labyrinth.domain.model.UnknownMazeException;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.time.Clock;
+
+/**
+ * Maps every exception to a structured {@link ErrorDto}; the client never sees a stack trace.
+ * 404: unknown game or maze · 400: illegal move, unknown level, invalid maze, bad body · 409: game over.
+ *
+ * &lt;p&gt;Owner: Leader (API + Wiring + HUD) · UML: diagram 09&lt;/p&gt;
+ */
+@RestControllerAdvice
+public class ApiExceptionHandler {
+
+    private final Clock clock;
+
+    /** @param clock time source for {@code ErrorDto.timestamp} */
+<span class="fc" id="L32">    public ApiExceptionHandler(Clock clock) {</span>
+<span class="fc" id="L33">        this.clock = clock;</span>
+<span class="fc" id="L34">    }</span>
+
+    /**
+     * @param e       unknown game or maze
+     * @param request the failed request
+     * @return 404 + ErrorDto
+     */
+    @ExceptionHandler({GameNotFoundException.class, UnknownMazeException.class})
+    public ResponseEntity&lt;ErrorDto&gt; notFound(RuntimeException e, HttpServletRequest request) {
+<span class="fc" id="L43">        return error(HttpStatus.NOT_FOUND, e.getMessage(), request);</span>
+    }
+
+    /**
+     * @param e       illegal move, unknown level, invalid maze, or a missing field
+     * @param request the failed request
+     * @return 400 + ErrorDto
+     */
+    @ExceptionHandler({IllegalMoveException.class, UnknownLevelException.class, InvalidMazeException.class,
+            IllegalArgumentException.class})
+    public ResponseEntity&lt;ErrorDto&gt; badRequest(RuntimeException e, HttpServletRequest request) {
+<span class="fc" id="L54">        return error(HttpStatus.BAD_REQUEST, e.getMessage(), request);</span>
+    }
+
+    /**
+     * Unparsable JSON, e.g. {@code {&quot;direction&quot;: &quot;UPP&quot;}}.
+     *
+     * @param e       Jackson failure
+     * @param request the failed request
+     * @return 400 + ErrorDto
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity&lt;ErrorDto&gt; unreadable(HttpMessageNotReadableException e, HttpServletRequest request) {
+<span class="fc" id="L66">        return error(HttpStatus.BAD_REQUEST, &quot;Malformed request body&quot;, request);</span>
+    }
+
+    /**
+     * Bean-validation failure (only if {@code @Valid} is used on a request body).
+     *
+     * @param e       validation failure
+     * @param request the failed request
+     * @return 400 + ErrorDto
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity&lt;ErrorDto&gt; invalid(MethodArgumentNotValidException e, HttpServletRequest request) {
+<span class="fc" id="L78">        String message = e.getBindingResult().getFieldErrors().stream()</span>
+<span class="fc" id="L79">                .map(f -&gt; f.getField() + &quot; &quot; + f.getDefaultMessage())</span>
+<span class="fc" id="L80">                .findFirst().orElse(&quot;Invalid request&quot;);</span>
+<span class="fc" id="L81">        return error(HttpStatus.BAD_REQUEST, message, request);</span>
+    }
+
+    /**
+     * @param e       move on a game that is already won or lost
+     * @param request the failed request
+     * @return 409 + ErrorDto
+     */
+    @ExceptionHandler(GameFinishedException.class)
+    public ResponseEntity&lt;ErrorDto&gt; conflict(GameFinishedException e, HttpServletRequest request) {
+<span class="fc" id="L91">        return error(HttpStatus.CONFLICT, e.getMessage(), request);</span>
+    }
+
+    private ResponseEntity&lt;ErrorDto&gt; error(HttpStatus status, String message, HttpServletRequest request) {
+<span class="fc" id="L95">        ErrorDto body = new ErrorDto(clock.instant(), status.value(), status.getReasonPhrase(),</span>
+<span class="fc" id="L96">                message, request.getRequestURI());</span>
+<span class="fc" id="L97">        return ResponseEntity.status(status).body(body);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
