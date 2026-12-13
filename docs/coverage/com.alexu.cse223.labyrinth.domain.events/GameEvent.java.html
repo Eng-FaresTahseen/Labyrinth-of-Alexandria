@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameEvent.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.events</a> &gt; <span class="el_source">GameEvent.java</span></div><h1>GameEvent.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.events;
+
+import java.util.Objects;
+
+/**
+ * Base class of every domain event: the game it belongs to and the turn it happened on.
+ *
+ * &lt;p&gt;Events are immutable facts about something that already happened: final fields, accessors,
+ * no setters. The engine publishes them on the {@link EventBus} and observers (the HUD projector,
+ * the event log) react without the engine knowing who they are.
+ *
+ * &lt;p&gt;Owner: Role 1 (Model + Events) · UML: diagram 08&lt;/p&gt;
+ */
+public abstract class GameEvent {
+
+    private final String gameId;
+    private final int turn;
+
+    /**
+     * Creates the common part of an event.
+     *
+     * @param gameId the id of the game the event belongs to; must not be null
+     * @param turn   the game's turn counter when the event was published (0 before the first move)
+     * @throws NullPointerException if {@code gameId} is null
+     */
+<span class="fc" id="L26">    protected GameEvent(String gameId, int turn) {</span>
+<span class="fc" id="L27">        this.gameId = Objects.requireNonNull(gameId, &quot;gameId&quot;);</span>
+<span class="fc" id="L28">        this.turn = turn;</span>
+<span class="fc" id="L29">    }</span>
+
+    /** @return the id of the game this event belongs to; never null */
+    public String gameId() {
+<span class="fc" id="L33">        return gameId;</span>
+    }
+
+    /** @return the turn counter at the moment of the event; 0 for {@link GameStarted} */
+    public int turn() {
+<span class="fc" id="L38">        return turn;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

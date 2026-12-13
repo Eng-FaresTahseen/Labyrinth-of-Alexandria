@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameStarted.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.events</a> &gt; <span class="el_source">GameStarted.java</span></div><h1>GameStarted.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.events;
+
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Published once when a game begins, and again when it is restarted. The HUD uses it to create
+ * its state, or to overwrite it on a restart; it also learns the exits from here.
+ *
+ * &lt;p&gt;Owner: Role 1 (Model + Events) · UML: diagram 08&lt;/p&gt;
+ */
+public class GameStarted extends GameEvent {
+
+    private final int lives;
+    private final Position hero;
+    private final List&lt;Position&gt; exits;
+    private final String levelId;
+
+    /**
+     * @param gameId  the game
+     * @param turn    the turn counter, 0 at the start
+     * @param lives   the hero's starting lives
+     * @param hero    the hero's starting position; must not be null
+     * @param exits   every EXIT position in maze order; copied, must not be null
+     * @param levelId the level's id; must not be null
+     * @throws NullPointerException if {@code gameId}, {@code hero}, {@code exits} or {@code levelId} is null
+     */
+    public GameStarted(String gameId, int turn, int lives, Position hero, List&lt;Position&gt; exits, String levelId) {
+<span class="fc" id="L31">        super(gameId, turn);</span>
+<span class="fc" id="L32">        this.lives = lives;</span>
+<span class="fc" id="L33">        this.hero = Objects.requireNonNull(hero, &quot;hero&quot;);</span>
+<span class="fc" id="L34">        this.exits = List.copyOf(exits);</span>
+<span class="fc" id="L35">        this.levelId = Objects.requireNonNull(levelId, &quot;levelId&quot;);</span>
+<span class="fc" id="L36">    }</span>
+
+    /** @return the hero's lives at the start */
+    public int lives() {
+<span class="fc" id="L40">        return lives;</span>
+    }
+
+    /** @return the hero's starting position */
+    public Position hero() {
+<span class="fc" id="L45">        return hero;</span>
+    }
+
+    /** @return an unmodifiable list of the EXIT positions, in maze order */
+    public List&lt;Position&gt; exits() {
+<span class="fc" id="L50">        return exits;</span>
+    }
+
+    /** @return the id of the level the game plays on */
+    public String levelId() {
+<span class="fc" id="L55">        return levelId;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
