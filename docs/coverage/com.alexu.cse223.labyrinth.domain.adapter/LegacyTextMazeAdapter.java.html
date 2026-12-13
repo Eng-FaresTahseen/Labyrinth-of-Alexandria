@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LegacyTextMazeAdapter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.adapter</a> &gt; <span class="el_source">LegacyTextMazeAdapter.java</span></div><h1>LegacyTextMazeAdapter.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.adapter;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import com.alexu.cse223.labyrinth.domain.creation.MazeBuilder;
+import com.alexu.cse223.labyrinth.domain.creation.MazeSource;
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.InvalidMazeException;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * Adapts a legacy text maze resource to {@link MazeSource}. Letter-based loophole pairs are
+ * translated to the standard maze model (D12).
+ *
+ * &lt;p&gt;Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07&lt;/p&gt;
+ */
+public class LegacyTextMazeAdapter implements MazeSource {
+    private final LegacyTextMazeReader reader;
+    private final String resource;
+    private final String id;
+
+    /**
+     * Creates an adapter for a legacy maze resource.
+     *
+     * @param reader reads and strips comments from the text resource
+     * @param resource absolute classpath resource name; its file name determines the maze id
+     * @throws NullPointerException if either argument is null
+     * @throws IllegalArgumentException if the resource has no file name
+     */
+<span class="fc" id="L35">    public LegacyTextMazeAdapter(LegacyTextMazeReader reader, String resource) {</span>
+<span class="fc" id="L36">        this.reader = Objects.requireNonNull(reader, &quot;reader must not be null&quot;);</span>
+<span class="fc" id="L37">        this.resource = Objects.requireNonNull(resource, &quot;resource must not be null&quot;);</span>
+<span class="fc" id="L38">        this.id = idFromResource(resource);</span>
+<span class="fc" id="L39">    }</span>
+
+    /**
+     * Returns the maze id derived from the resource file name.
+     *
+     * @return the resource file name without its extension
+     */
+    @Override
+    public String id() {
+<span class="fc" id="L48">        return id;</span>
+    }
+
+    /**
+     * Reads and validates the legacy grid and its letter-paired loopholes.
+     *
+     * @return the validated maze
+     * @throws InvalidMazeException if the grid is malformed or violates maze rules
+     */
+    @Override
+    public Maze load() {
+<span class="fc" id="L59">        char[][] grid = reader.readGrid(resource);</span>
+<span class="pc bpc" id="L60" title="2 of 4 branches missed.">        if (grid.length == 0 || grid[0].length == 0) {</span>
+<span class="nc" id="L61">            throw new InvalidMazeException(&quot;Legacy maze grid must not be empty&quot;);</span>
+        }
+
+<span class="fc" id="L64">        int height = grid.length;</span>
+<span class="fc" id="L65">        int width = grid[0].length;</span>
+<span class="fc" id="L66">        MazeBuilder builder = new MazeBuilder().id(id).name(id).size(width, height);</span>
+<span class="fc" id="L67">        Map&lt;Character, List&lt;Position&gt;&gt; loopholes = new HashMap&lt;&gt;();</span>
+
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        for (int y = 0; y &lt; height; y++) {</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">            if (grid[y].length != width) {</span>
+<span class="nc" id="L71">                throw new InvalidMazeException(&quot;Legacy maze rows must all have the same width&quot;);</span>
+            }
+<span class="fc bfc" id="L73" title="All 2 branches covered.">            for (int x = 0; x &lt; width; x++) {</span>
+<span class="fc" id="L74">                char symbol = grid[y][x];</span>
+<span class="fc" id="L75">                Position position = new Position(x, y);</span>
+<span class="fc" id="L76">                CellType type = typeFor(symbol);</span>
+<span class="fc" id="L77">                builder.cell(position, type);</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">                if (isLoopholeLetter(symbol)) {</span>
+<span class="fc" id="L79">                    loopholes.computeIfAbsent(symbol, ignored -&gt; new ArrayList&lt;&gt;()).add(position);</span>
+                }
+            }
+        }
+
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        for (Map.Entry&lt;Character, List&lt;Position&gt;&gt; entry : loopholes.entrySet()) {</span>
+<span class="fc" id="L85">            List&lt;Position&gt; pair = entry.getValue();</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">            if (pair.size() != 2) {</span>
+<span class="nc" id="L87">                throw new InvalidMazeException(</span>
+<span class="nc" id="L88">                        &quot;Legacy loophole letter '&quot; + entry.getKey() + &quot;' must appear exactly twice&quot;);</span>
+            }
+<span class="fc" id="L90">            builder.linkLoopholes(pair.get(0), pair.get(1));</span>
+<span class="fc" id="L91">        }</span>
+
+<span class="fc" id="L93">        return builder.build();</span>
+    }
+
+    private static CellType typeFor(char symbol) {
+<span class="fc bfc" id="L97" title="All 6 branches covered.">        return switch (symbol) {</span>
+<span class="fc" id="L98">            case '#' -&gt; CellType.WALL;</span>
+<span class="fc" id="L99">            case '.' -&gt; CellType.FLOOR;</span>
+<span class="fc" id="L100">            case 'S' -&gt; CellType.ENTRANCE;</span>
+<span class="fc" id="L101">            case 'E' -&gt; CellType.EXIT;</span>
+<span class="fc" id="L102">            case 'O' -&gt; CellType.WELL;</span>
+            default -&gt; {
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">                if (isLoopholeLetter(symbol)) {</span>
+<span class="fc" id="L105">                    yield CellType.LOOPHOLE;</span>
+                }
+<span class="nc" id="L107">                throw new InvalidMazeException(&quot;Unknown legacy maze cell symbol: &quot; + symbol);</span>
+            }
+        };
+    }
+
+    private static boolean isLoopholeLetter(char symbol) {
+<span class="pc bpc" id="L113" title="1 of 10 branches missed.">        return symbol &gt;= 'A' &amp;&amp; symbol &lt;= 'Z'</span>
+                &amp;&amp; symbol != 'S' &amp;&amp; symbol != 'E' &amp;&amp; symbol != 'O';
+    }
+
+    private static String idFromResource(String resource) {
+<span class="fc" id="L118">        int filenameStart = resource.lastIndexOf('/') + 1;</span>
+<span class="fc" id="L119">        String filename = resource.substring(filenameStart);</span>
+<span class="fc" id="L120">        int extensionStart = filename.lastIndexOf('.');</span>
+<span class="pc bpc" id="L121" title="1 of 2 branches missed.">        String id = extensionStart &gt; 0 ? filename.substring(0, extensionStart) : filename;</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">        if (id.isBlank()) {</span>
+<span class="nc" id="L123">            throw new IllegalArgumentException(&quot;Resource must include a maze filename&quot;);</span>
+        }
+<span class="fc" id="L125">        return id;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameSessionBuilder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">GameSessionBuilder.java</span></div><h1>GameSessionBuilder.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.IntStream;
+
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.EnemyMovementStrategy;
+import com.alexu.cse223.labyrinth.domain.model.GameSession;
+import com.alexu.cse223.labyrinth.domain.model.Hero;
+import com.alexu.cse223.labyrinth.domain.model.LevelDescriptor;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.RandomSource;
+import com.alexu.cse223.labyrinth.domain.model.SeededRandomSource;
+import com.alexu.cse223.labyrinth.domain.model.SessionConfig;
+import com.alexu.cse223.labyrinth.domain.strategy.StrategyRegistry;
+
+/**
+ * Builder of GameSession. NOT a Spring bean: a new one per request (D19).
+ *
+ * &lt;p&gt;Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07&lt;/p&gt;
+ */
+public class GameSessionBuilder {
+    private static final double DEFAULT_GEM_PROBABILITY = 0.15;
+    private static final int DEFAULT_MAX_GEMS = 3;
+    private static final int MIN_ENEMIES = 2;
+    private static final int MAX_PLACEMENT_ATTEMPTS = 400;
+    /** Candidates checked at the same time; fixed, so results do not depend on the machine. */
+    private static final int PLACEMENT_BATCH = 8;
+    /** State budget for one placement check; a placement that needs more is rejected and another is drawn. */
+    private static final int PLACEMENT_MAX_STATES = 5_000;
+
+    private final MazeCatalogue catalogue;
+    private final InhabitantFactory inhabitants;
+    private final StrategyRegistry strategies;
+    private final Clock clock;
+
+<span class="fc" id="L41">    private final SolvabilityChecker solvability = new SolvabilityChecker();</span>
+
+    private String playerName;
+    private String mazeId;
+    private String levelId;
+    private Long seed;
+<span class="fc" id="L47">    private double gemProbability = DEFAULT_GEM_PROBABILITY;</span>
+<span class="fc" id="L48">    private int maxGems = DEFAULT_MAX_GEMS;</span>
+
+    /**
+     * Creates a per-request builder with its required creation dependencies.
+     *
+     * @param catalogue supplies independent maze instances
+     * @param inhabitants creates the session's enemies
+     * @param strategies resolves the requested level
+     * @param clock supplies seed fallback and session start time
+     * @throws NullPointerException if any dependency is null
+     */
+    public GameSessionBuilder(
+            MazeCatalogue catalogue,
+            InhabitantFactory inhabitants,
+            StrategyRegistry strategies,
+<span class="fc" id="L63">            Clock clock) {</span>
+<span class="fc" id="L64">        this.catalogue = Objects.requireNonNull(catalogue, &quot;maze catalogue must not be null&quot;);</span>
+<span class="fc" id="L65">        this.inhabitants = Objects.requireNonNull(inhabitants, &quot;inhabitant factory must not be null&quot;);</span>
+<span class="fc" id="L66">        this.strategies = Objects.requireNonNull(strategies, &quot;strategy registry must not be null&quot;);</span>
+<span class="fc" id="L67">        this.clock = Objects.requireNonNull(clock, &quot;clock must not be null&quot;);</span>
+<span class="fc" id="L68">    }</span>
+
+    /**
+     * Sets the player's display name.
+     *
+     * @param playerName non-blank player name
+     * @return this builder
+     * @throws NullPointerException if {@code playerName} is null
+     * @throws IllegalArgumentException if {@code playerName} is blank
+     */
+    public GameSessionBuilder playerName(String playerName) {
+<span class="fc" id="L79">        this.playerName = requireText(playerName, &quot;player name&quot;);</span>
+<span class="fc" id="L80">        return this;</span>
+    }
+
+    /**
+     * Selects the maze for the game.
+     *
+     * @param mazeId non-blank id of a maze in the catalogue
+     * @return this builder
+     * @throws NullPointerException if {@code mazeId} is null
+     * @throws IllegalArgumentException if {@code mazeId} is blank
+     */
+    public GameSessionBuilder forMaze(String mazeId) {
+<span class="fc" id="L92">        this.mazeId = requireText(mazeId, &quot;maze id&quot;);</span>
+<span class="fc" id="L93">        return this;</span>
+    }
+
+    /**
+     * Selects the enemy strategy level for the game.
+     *
+     * @param levelId non-blank level id
+     * @return this builder
+     * @throws NullPointerException if {@code levelId} is null
+     * @throws IllegalArgumentException if {@code levelId} is blank
+     */
+    public GameSessionBuilder level(String levelId) {
+<span class="fc" id="L105">        this.levelId = requireText(levelId, &quot;level id&quot;);</span>
+<span class="fc" id="L106">        return this;</span>
+    }
+
+    /**
+     * Sets the seed used to initialize the session's random source.
+     *
+     * @param seed deterministic seed for this game
+     * @return this builder
+     */
+    public GameSessionBuilder seed(long seed) {
+<span class="fc" id="L116">        this.seed = seed;</span>
+<span class="fc" id="L117">        return this;</span>
+    }
+
+    /**
+     * Sets the gem spawn probability and maximum number of gems.
+     *
+     * @param probability spawn probability in the inclusive range [0, 1]
+     * @param maxGems maximum number of gems present at once
+     * @return this builder
+     * @throws IllegalArgumentException if probability is not finite or outside [0, 1],
+     *         or if {@code maxGems} is negative
+     */
+    public GameSessionBuilder gemRate(double probability, int maxGems) {
+<span class="pc bpc" id="L130" title="2 of 6 branches missed.">        if (!Double.isFinite(probability) || probability &lt; 0 || probability &gt; 1) {</span>
+<span class="fc" id="L131">            throw new IllegalArgumentException(&quot;Gem probability must be between 0 and 1&quot;);</span>
+        }
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (maxGems &lt; 0) {</span>
+<span class="fc" id="L134">            throw new IllegalArgumentException(&quot;Maximum gems must not be negative&quot;);</span>
+        }
+<span class="fc" id="L136">        this.gemProbability = probability;</span>
+<span class="fc" id="L137">        this.maxGems = maxGems;</span>
+<span class="fc" id="L138">        return this;</span>
+    }
+
+    /**
+     * Builds a new game session from the configured player, maze, and level.
+     * If no seed was supplied, the clock's current millisecond value is used.
+     *
+     * @return the newly initialized session
+     * @throws IllegalStateException if player name, maze id, or level id was not configured
+     * @throws com.alexu.cse223.labyrinth.domain.model.UnknownLevelException if the level is unknown
+     * @throws com.alexu.cse223.labyrinth.domain.model.UnknownMazeException if the maze is unknown
+     */
+    public GameSession build() {
+<span class="fc" id="L151">        String configuredPlayerName = requireConfigured(playerName, &quot;player name&quot;);</span>
+<span class="fc" id="L152">        String configuredMazeId = requireConfigured(mazeId, &quot;maze id&quot;);</span>
+<span class="fc" id="L153">        String configuredLevelId = requireConfigured(levelId, &quot;level id&quot;);</span>
+
+<span class="fc" id="L155">        EnemyMovementStrategy strategy = strategies.forLevel(configuredLevelId);</span>
+<span class="fc" id="L156">        Maze maze = catalogue.load(configuredMazeId);</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        long resolvedSeed = seed == null ? clock.millis() : seed;</span>
+<span class="fc" id="L158">        SessionConfig config = new SessionConfig(</span>
+                configuredMazeId, configuredLevelId, resolvedSeed, gemProbability, maxGems);
+
+<span class="fc" id="L161">        return createSession(</span>
+<span class="fc" id="L162">                UUID.randomUUID().toString(), configuredPlayerName, config, maze, strategy);</span>
+    }
+
+    /**
+     * Builds a fresh session replaying the previous session's identity and configuration.
+     *
+     * @param previous session to restart
+     * @return a fresh session with the same id, player name, and configuration
+     * @throws NullPointerException if {@code previous} or its configuration is null
+     */
+    public GameSession restartOf(GameSession previous) {
+<span class="fc" id="L173">        Objects.requireNonNull(previous, &quot;previous game session must not be null&quot;);</span>
+<span class="fc" id="L174">        SessionConfig config = Objects.requireNonNull(previous.config(), &quot;previous session config must not be null&quot;);</span>
+
+<span class="fc" id="L176">        EnemyMovementStrategy strategy = strategies.forLevel(config.levelId());</span>
+<span class="fc" id="L177">        Maze maze = catalogue.load(config.mazeId());</span>
+
+<span class="fc" id="L179">        return createSession(previous.id(), previous.playerName(), config, maze, strategy);</span>
+    }
+
+    private GameSession createSession(
+            String id,
+            String playerName,
+            SessionConfig config,
+            Maze maze,
+            EnemyMovementStrategy strategy) {
+<span class="fc" id="L188">        RandomSource random = new SeededRandomSource(config.seed());</span>
+<span class="fc" id="L189">        LevelDescriptor level = strategy.levelDescriptor();</span>
+<span class="fc" id="L190">        List&lt;Enemy&gt; enemies = placeEnemies(maze, level, strategy, random);</span>
+<span class="fc" id="L191">        return new GameSession(</span>
+                id,
+                playerName,
+                config,
+                maze,
+<span class="fc" id="L196">                new Hero(maze.entrance()),</span>
+                enemies,
+                strategy,
+                random,
+<span class="fc" id="L200">                clock.instant());</span>
+    }
+
+    /**
+     * Places the enemies. For a deterministic strategy (the Hard level) the placement is drawn again until
+     * the hero has a safe way to an EXIT (D28), so that every Hard game can be won. The draws come from the
+     * game's own seeded random source, so a seed still gives the same game every time. If no placement of the
+     * full enemy count works, the count is lowered, down to the minimum of two. If nothing works at all (a maze
+     * with no reachable EXIT, say) the very first placement is kept unchanged.
+     */
+    private List&lt;Enemy&gt; placeEnemies(Maze maze, LevelDescriptor level, EnemyMovementStrategy strategy,
+                                     RandomSource random) {
+<span class="fc" id="L212">        List&lt;Enemy&gt; first = inhabitants.createEnemies(maze, level, random);</span>
+<span class="fc bfc" id="L213" title="All 2 branches covered.">        if (!strategy.isDeterministic()) {</span>
+<span class="fc" id="L214">            return first;</span>
+        }
+<span class="fc bfc" id="L216" title="All 2 branches covered.">        if (solvability.hasWinningRoute(maze, first, strategy, PLACEMENT_MAX_STATES)) {</span>
+<span class="fc" id="L217">            return first;</span>
+        }
+        // Candidates are drawn in a fixed order and checked in parallel, a fixed-size batch at a time. The first
+        // winner in draw order is kept, so a seed gives the same game however many cores there are.
+<span class="fc" id="L221">        List&lt;List&lt;Enemy&gt;&gt; batch = new ArrayList&lt;&gt;(PLACEMENT_BATCH);</span>
+<span class="pc bpc" id="L222" title="1 of 2 branches missed.">        for (int count = level.enemyCount(); count &gt;= MIN_ENEMIES; count--) {</span>
+<span class="fc" id="L223">            LevelDescriptor reduced = new LevelDescriptor(level.id(), level.displayName(), count);</span>
+<span class="pc bpc" id="L224" title="1 of 2 branches missed.">            for (int attempt = 0; attempt &lt; MAX_PLACEMENT_ATTEMPTS; attempt++) {</span>
+<span class="fc" id="L225">                batch.add(inhabitants.createEnemies(maze, reduced, random));</span>
+<span class="pc bpc" id="L226" title="1 of 2 branches missed.">                boolean lastOfCount = attempt == MAX_PLACEMENT_ATTEMPTS - 1;</span>
+<span class="pc bpc" id="L227" title="1 of 4 branches missed.">                if (batch.size() == PLACEMENT_BATCH || lastOfCount) {</span>
+<span class="fc" id="L228">                    List&lt;Enemy&gt; winner = firstSolvable(maze, batch, strategy);</span>
+<span class="pc bpc" id="L229" title="1 of 2 branches missed.">                    if (winner != null) {</span>
+<span class="fc" id="L230">                        return winner;</span>
+                    }
+<span class="nc" id="L232">                    batch.clear();</span>
+                }
+            }
+        }
+<span class="nc" id="L236">        return first;</span>
+    }
+
+    /** Checks the candidates on all cores and returns the earliest solvable one, or null. */
+    private List&lt;Enemy&gt; firstSolvable(Maze maze, List&lt;List&lt;Enemy&gt;&gt; candidates, EnemyMovementStrategy strategy) {
+<span class="fc" id="L241">        boolean[] ok = new boolean[candidates.size()];</span>
+<span class="fc" id="L242">        IntStream.range(0, ok.length).parallel().forEach(i -&gt;</span>
+<span class="fc" id="L243">                ok[i] = solvability.hasWinningRoute(maze, candidates.get(i), strategy, PLACEMENT_MAX_STATES));</span>
+<span class="pc bpc" id="L244" title="1 of 2 branches missed.">        for (int i = 0; i &lt; ok.length; i++) {</span>
+<span class="fc bfc" id="L245" title="All 2 branches covered.">            if (ok[i]) {</span>
+<span class="fc" id="L246">                return candidates.get(i);</span>
+            }
+        }
+<span class="nc" id="L249">        return null;</span>
+    }
+
+    private static String requireText(String value, String name) {
+<span class="fc" id="L253">        Objects.requireNonNull(value, name + &quot; must not be null&quot;);</span>
+<span class="pc bpc" id="L254" title="1 of 2 branches missed.">        if (value.isBlank()) {</span>
+<span class="nc" id="L255">            throw new IllegalArgumentException(name + &quot; must not be blank&quot;);</span>
+        }
+<span class="fc" id="L257">        return value;</span>
+    }
+
+    private static String requireConfigured(String value, String name) {
+<span class="pc bpc" id="L261" title="1 of 2 branches missed.">        if (value == null) {</span>
+<span class="nc" id="L262">            throw new IllegalStateException(name + &quot; must be configured before building a game&quot;);</span>
+        }
+<span class="fc" id="L264">        return value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MazeBuilder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">MazeBuilder.java</span></div><h1>MazeBuilder.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.InvalidMazeException;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * Builds a named maze cell by cell; {@link #build()} always runs {@link MazeValidator}.
+ *
+ * &lt;p&gt;Owner: Role 4 (Creation + Repository + Mazes) · UML: diagram 07&lt;/p&gt;
+ */
+public class MazeBuilder {
+<span class="fc" id="L18">    private final MazeValidator validator = new MazeValidator();</span>
+<span class="fc" id="L19">    private final Map&lt;Position, CellType&gt; cells = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L20">    private final Map&lt;Position, Position&gt; loopholePartners = new HashMap&lt;&gt;();</span>
+    private String name;
+    private String id;
+    private int width;
+    private int height;
+
+    /** Creates an empty builder. Configure its identity and dimensions before adding cells. */
+<span class="fc" id="L27">    public MazeBuilder() {</span>
+<span class="fc" id="L28">    }</span>
+
+    /**
+     * Sets the display name for the maze being built.
+     *
+     * @param name non-blank display name
+     * @return this builder
+     */
+    public MazeBuilder name(String name) {
+<span class="fc" id="L37">        this.name = name;</span>
+<span class="fc" id="L38">        return this;</span>
+    }
+
+    /**
+     * Sets the unique identifier for the maze being built.
+     *
+     * @param id non-blank maze id
+     * @return this builder
+     */
+    public MazeBuilder id(String id) {
+<span class="fc" id="L48">        this.id = id;</span>
+<span class="fc" id="L49">        return this;</span>
+    }
+
+    /**
+     * Sets the grid dimensions.
+     *
+     * @param width number of columns
+     * @param height number of rows
+     * @return this builder
+     * @throws IllegalArgumentException if either dimension is not positive or an existing
+     *         cell or loophole endpoint would be outside the new dimensions
+     */
+    public MazeBuilder size(int width, int height) {
+<span class="pc bpc" id="L62" title="2 of 4 branches missed.">        if (width &lt; 1 || height &lt; 1) {</span>
+<span class="nc" id="L63">            throw new IllegalArgumentException(&quot;Maze width and height must be positive&quot;);</span>
+        }
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        for (Position position : cells.keySet()) {</span>
+<span class="nc" id="L66">            requireInside(position, width, height);</span>
+<span class="nc" id="L67">        }</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">        for (Position position : loopholePartners.keySet()) {</span>
+<span class="nc" id="L69">            requireInside(position, width, height);</span>
+<span class="nc" id="L70">        }</span>
+<span class="fc" id="L71">        this.width = width;</span>
+<span class="fc" id="L72">        this.height = height;</span>
+<span class="fc" id="L73">        return this;</span>
+    }
+
+    /**
+     * Assigns a cell type at a grid position.
+     *
+     * @param position zero-based column and row
+     * @param type cell type to assign
+     * @return this builder
+     * @throws NullPointerException if either argument is null
+     * @throws IllegalArgumentException if the position is outside the configured dimensions
+     */
+    public MazeBuilder cell(Position position, CellType type) {
+<span class="fc" id="L86">        Objects.requireNonNull(position, &quot;position must not be null&quot;);</span>
+<span class="fc" id="L87">        Objects.requireNonNull(type, &quot;cell type must not be null&quot;);</span>
+<span class="fc" id="L88">        requireInside(position, width, height);</span>
+<span class="fc" id="L89">        cells.put(position, type);</span>
+<span class="fc" id="L90">        return this;</span>
+    }
+
+    /**
+     * Links two distinct loophole positions as partners.
+     *
+     * @param a first loophole endpoint
+     * @param b second loophole endpoint
+     * @return this builder
+     * @throws NullPointerException if either endpoint is null
+     * @throws IllegalArgumentException if an endpoint is out of bounds, both endpoints are
+     *         equal, or either endpoint already has a partner
+     */
+    public MazeBuilder linkLoopholes(Position a, Position b) {
+<span class="fc" id="L104">        Objects.requireNonNull(a, &quot;first loophole position must not be null&quot;);</span>
+<span class="fc" id="L105">        Objects.requireNonNull(b, &quot;second loophole position must not be null&quot;);</span>
+<span class="fc" id="L106">        requireInside(a, width, height);</span>
+<span class="fc" id="L107">        requireInside(b, width, height);</span>
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        if (a.equals(b)) {</span>
+<span class="nc" id="L109">            throw new IllegalArgumentException(&quot;A loophole cannot be paired with itself&quot;);</span>
+        }
+<span class="pc bpc" id="L111" title="2 of 4 branches missed.">        if (loopholePartners.containsKey(a) || loopholePartners.containsKey(b)) {</span>
+<span class="nc" id="L112">            throw new IllegalArgumentException(&quot;A loophole position can have only one partner&quot;);</span>
+        }
+<span class="fc" id="L114">        loopholePartners.put(a, b);</span>
+<span class="fc" id="L115">        loopholePartners.put(b, a);</span>
+<span class="fc" id="L116">        return this;</span>
+    }
+
+    /**
+     * Creates a maze and validates its dimensions, cells, loopholes, and exit reachability.
+     *
+     * @return the validated maze
+     * @throws InvalidMazeException if required builder values are missing or maze validation fails
+     */
+    public Maze build() throws InvalidMazeException {
+<span class="pc bpc" id="L126" title="2 of 4 branches missed.">        if (id == null || id.isBlank()) {</span>
+<span class="nc" id="L127">            throw new InvalidMazeException(&quot;Maze id must not be blank&quot;);</span>
+        }
+<span class="pc bpc" id="L129" title="2 of 4 branches missed.">        if (name == null || name.isBlank()) {</span>
+<span class="nc" id="L130">            throw new InvalidMazeException(&quot;Maze name must not be blank&quot;);</span>
+        }
+<span class="pc bpc" id="L132" title="2 of 4 branches missed.">        if (width &lt; 1 || height &lt; 1) {</span>
+<span class="nc" id="L133">            throw new InvalidMazeException(&quot;Maze dimensions must be positive&quot;);</span>
+        }
+
+<span class="fc" id="L136">        CellType[][] grid = new CellType[height][width];</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        for (int y = 0; y &lt; height; y++) {</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">            for (int x = 0; x &lt; width; x++) {</span>
+<span class="fc" id="L139">                grid[y][x] = CellType.WALL;</span>
+            }
+        }
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        for (Map.Entry&lt;Position, CellType&gt; entry : cells.entrySet()) {</span>
+<span class="fc" id="L143">            Position position = entry.getKey();</span>
+<span class="fc" id="L144">            grid[position.y()][position.x()] = entry.getValue();</span>
+<span class="fc" id="L145">        }</span>
+
+<span class="fc" id="L147">        Maze maze = new NamedMaze(id, name, grid, loopholePartners);</span>
+<span class="fc" id="L148">        validator.validate(maze);</span>
+<span class="fc" id="L149">        return maze;</span>
+    }
+
+    /** A maze model that retains the display name used by the catalogue. */
+    public static final class NamedMaze extends Maze {
+        private final String name;
+
+        private NamedMaze(String id, String name, CellType[][] grid,
+                          Map&lt;Position, Position&gt; loopholePartners) {
+<span class="fc" id="L158">            super(id, grid, loopholePartners);</span>
+<span class="fc" id="L159">            this.name = name;</span>
+<span class="fc" id="L160">        }</span>
+
+        /**
+         * Returns the display name assigned to this maze.
+         *
+         * @return the maze display name
+         */
+        public String name() {
+<span class="fc" id="L168">            return name;</span>
+        }
+
+        /**
+         * Creates an independent copy while preserving this maze's display name.
+         *
+         * @return a copy with the same id, name, grid, and loophole pairs
+         */
+        @Override
+        public Maze copy() {
+<span class="fc" id="L178">            return new NamedMaze(id(), name, copyGrid(), loopholePairsSnapshot());</span>
+        }
+
+        private CellType[][] copyGrid() {
+<span class="fc" id="L182">            CellType[][] grid = new CellType[height()][];</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">            for (int y = 0; y &lt; height(); y++) {</span>
+<span class="fc" id="L184">                grid[y] = new CellType[width()];</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">                for (int x = 0; x &lt; width(); x++) {</span>
+<span class="fc" id="L186">                    grid[y][x] = cellAt(new Position(x, y));</span>
+                }
+            }
+<span class="fc" id="L189">            return grid;</span>
+        }
+
+        private Map&lt;Position, Position&gt; loopholePairsSnapshot() {
+<span class="fc" id="L193">            Map&lt;Position, Position&gt; pairs = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">            for (int y = 0; y &lt; height(); y++) {</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">                for (int x = 0; x &lt; width(); x++) {</span>
+<span class="fc" id="L196">                    Position position = new Position(x, y);</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">                    if (cellAt(position) == CellType.LOOPHOLE) {</span>
+                        try {
+<span class="fc" id="L199">                            pairs.put(position, loopholePartner(position));</span>
+<span class="nc" id="L200">                        } catch (IllegalArgumentException ignored) {</span>
+                            // Validation rejects this maze before it can be catalogued.
+<span class="fc" id="L202">                        }</span>
+                    }
+                }
+            }
+<span class="fc" id="L206">            return pairs;</span>
+        }
+    }
+
+    private static void requireInside(Position position, int width, int height) {
+<span class="pc bpc" id="L211" title="4 of 8 branches missed.">        if (position.x() &lt; 0 || position.x() &gt;= width || position.y() &lt; 0 || position.y() &gt;= height) {</span>
+<span class="nc" id="L212">            throw new IllegalArgumentException(&quot;Position is outside the configured maze size: &quot; + position);</span>
+        }
+<span class="fc" id="L214">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
