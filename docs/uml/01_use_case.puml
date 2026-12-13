@@ -4,58 +4,92 @@ skinparam shadowing false
 skinparam defaultFontName SansSerif
 skinparam roundcorner 8
 skinparam ArrowColor #455A64
+skinparam ArrowFontSize 11
 skinparam NoteBackgroundColor #FFFDE7
 skinparam NoteBorderColor #F9A825
+skinparam packageStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 70
 left to right direction
+
 actor "Player" as player
 actor "Maze Source\n(JSON / legacy text)" as mazeSource
+
 rectangle "Labyrinth of Alexandria  (Angular client + Spring Boot REST API)" {
-  usecase "View HUD" as viewHud #FFE0B2;line:E65100
-  usecase "Browse Mazes and Levels" as browse #E1F5FE;line:0288D1
-  usecase "Start Game" as start #E1F5FE;line:0288D1
-  usecase "Restart Game" as restart #E1F5FE;line:0288D1
-  usecase "Quit Game" as quit #E1F5FE;line:0288D1
-  usecase "Play Turn" as playTurn #FFE0B2;line:E65100
-  usecase "Select Maze" as selectMaze #E1F5FE;line:0288D1
-  usecase "Select Difficulty Level" as selectLevel #E1F5FE;line:0288D1
-  usecase "Apply Cell Effects" as applyEffects #FFE0B2;line:E65100
-  usecase "Load & Validate Maze" as loadMaze #E1F5FE;line:0288D1
-  usecase "Notify Observers (update HUD)" as notify #FFE0B2;line:E65100
-  usecase "Move Hero" as moveHero #FFE0B2;line:E65100
-  usecase "Spawn Gem" as spawnGem #FFE0B2;line:E65100
-  usecase "Move Enemies" as moveEnemies #FFE0B2;line:E65100
-  usecase "Teleport through Loophole" as teleport #FFF9C4;line:F9A825
-  usecase "Lose Life (enemy or well)" as loseLife #FFF9C4;line:F9A825
-  usecase "Collect Gem" as collectGem #FFF9C4;line:F9A825
-  usecase "Win Game (hero on EXIT)" as winGame #FFF9C4;line:F9A825
-  usecase "Display Final Score" as finalScore #FFE0B2;line:E65100
-  usecase "Lose Game (lives = 0)" as loseGame #FFF9C4;line:F9A825
-  usecase "Reject Illegal Move (wall / off-grid / game over)" as rejectMove #FFF9C4;line:F9A825
+
+  package "Session management" #F5FBFE {
+    usecase "Browse Mazes\nand Levels" as browse #E1F5FE;line:0288D1
+    usecase "Start Game" as start #E1F5FE;line:0288D1
+    usecase "Select Maze" as selectMaze #E1F5FE;line:0288D1
+    usecase "Select Difficulty\nLevel" as selectLevel #E1F5FE;line:0288D1
+    usecase "Load & Validate\nMaze" as loadMaze #E1F5FE;line:0288D1
+    usecase "Restart Game" as restart #E1F5FE;line:0288D1
+    usecase "Quit Game" as quit #E1F5FE;line:0288D1
+  }
+
+  package "Playing a turn" #FFFAF2 {
+    usecase "Play Turn" as playTurn #FFE0B2;line:E65100
+    usecase "Move Hero" as moveHero #FFE0B2;line:E65100
+    usecase "Apply Cell\nEffects" as applyEffects #FFE0B2;line:E65100
+    usecase "Move Enemies" as moveEnemies #FFE0B2;line:E65100
+    usecase "Spawn Gem" as spawnGem #FFE0B2;line:E65100
+    usecase "Notify Observers\n(update HUD)" as notify #FFE0B2;line:E65100
+    usecase "View HUD" as viewHud #FFE0B2;line:E65100
+  }
+
+  package "Conditional extensions" #FFFEF2 {
+    usecase "Reject Illegal Move\n(wall / off-grid / game over)" as rejectMove #FFF9C4;line:F9A825
+    usecase "Teleport through\nLoophole" as teleport #FFF9C4;line:F9A825
+    usecase "Lose Life\n(enemy or well)" as loseLife #FFF9C4;line:F9A825
+    usecase "Collect Gem" as collectGem #FFF9C4;line:F9A825
+    usecase "Win Game\n(hero on EXIT)" as winGame #FFF9C4;line:F9A825
+    usecase "Lose Game\n(lives = 0)" as loseGame #FFF9C4;line:F9A825
+    usecase "Display Final\nScore" as finalScore #FFE0B2;line:E65100
+  }
 }
-note top of viewHud : Fed by domain events (LifeLost, GemCollected, ...);\nrebuilt after a page reload with GET /hud.
-player --> viewHud
+
+note left of viewHud
+  Fed by domain events (LifeLost, GemCollected, ...);
+  rebuilt after a page reload with GET /hud.
+end note
+
+' --- layout hints (hidden) ---
+start -[hidden]down-> playTurn
+quit -[hidden]down-> playTurn
+moveEnemies -[hidden]down-> collectGem
+viewHud -[hidden]down-> rejectMove
+
+' --- actor associations ---
 player --> browse
 player --> start
 player --> restart
 player --> quit
 player --> playTurn
-loadMaze -- mazeSource
-start .> selectMaze : <<include>>
-start .> selectLevel : <<include>>
-start .> loadMaze : <<include>>
-playTurn .> applyEffects : <<include>>
-playTurn .> notify : <<include>>
-playTurn .> moveHero : <<include>>
-playTurn .> spawnGem : <<include>>
-playTurn .> moveEnemies : <<include>>
-winGame .> finalScore : <<include>>
-loseGame .> finalScore : <<include>>
-teleport .> applyEffects : <<extend>>
-loseLife .> applyEffects : <<extend>>
-collectGem .> applyEffects : <<extend>>
-winGame .> playTurn : <<extend>>
-loseGame .> playTurn : <<extend>>
-rejectMove .> moveHero : <<extend>>
+player --> viewHud
+loadMaze -right- mazeSource
+
+' --- Start Game ---
+start ..> selectMaze : <<include>>
+start ..> selectLevel : <<include>>
+start ..> loadMaze : <<include>>
+
+' --- Play Turn ---
+playTurn ..> moveHero : <<include>>
+playTurn ..> applyEffects : <<include>>
+playTurn ..> moveEnemies : <<include>>
+playTurn ..> spawnGem : <<include>>
+playTurn ..> notify : <<include>>
+
+' --- extensions (arrow points at the extended base case) ---
+rejectMove ..> moveHero : <<extend>>
+teleport ..> applyEffects : <<extend>>
+loseLife ..> applyEffects : <<extend>>
+collectGem ..> applyEffects : <<extend>>
+winGame ..> playTurn : <<extend>>
+loseGame ..> playTurn : <<extend>>
+winGame ..> finalScore : <<include>>
+loseGame ..> finalScore : <<include>>
+
 legend bottom
 |= Item |= Description |
 | **Colour** | blue = session management · orange = gameplay · yellow = conditional extension |
