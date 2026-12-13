@@ -58,4 +58,4 @@ containing its `gameId`, turn, and event-specific data. The event names include 
   at least 6 steps from the entrance (D28). See `docs/uml/design-decisions.md`.
 
 ## Video
-_TODO: link._
+_[link](https://drive.google.com/file/d/1eGc5FaUiGGrzcXeJXlqsVB8WZaXjHl-r/view?usp=sharing)._
