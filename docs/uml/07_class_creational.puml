@@ -1,0 +1,128 @@
+@startuml 07_class_creational
+title 07  Class Diagram 3/6 — Creational Patterns (Builder, Factory) and Adapter  (Internal reference)
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam roundcorner 8
+skinparam ArrowColor #455A64
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #F9A825
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+set separator none
+package "creation (domain.creation)" #E0F2F1 {
+  class GameSessionBuilder <<Builder>> #E0F2F1;line:00796B {
+    -catalogue: MazeCatalogue
+    -inhabitants: InhabitantFactory
+    -strategies: StrategyRegistry
+    -clock: java.time.Clock
+    -playerName: String
+    -mazeId: String
+    -levelId: String
+    -seed: Long [0..1]
+    -gemProbability: double
+    -maxGems: int
+    -solvability: SolvabilityChecker
+    --
+    +GameSessionBuilder(catalogue, inhabitants, strategies, clock)
+    +playerName(name): GameSessionBuilder
+    +forMaze(mazeId): GameSessionBuilder
+    +level(levelId): GameSessionBuilder
+    +seed(seed): GameSessionBuilder
+    +gemRate(p, maxGems): GameSessionBuilder
+    +build(): GameSession
+    +restartOf(GameSession): GameSession
+  }
+  class MazeBuilder <<Builder>> #E0F2F1;line:00796B {
+    +name(String): MazeBuilder
+    +id(String): MazeBuilder
+    +size(width, height): MazeBuilder
+    +cell(Position, CellType): MazeBuilder
+    +linkLoopholes(a, b): MazeBuilder
+    +build(): Maze
+  }
+  interface InhabitantFactory <<Factory>> #E0F2F1;line:00796B {
+    +createEnemies(Maze, LevelDescriptor, RandomSource): List<Enemy>
+    +createGem(Position): Gem
+  }
+  class DefaultInhabitantFactory #E0F2F1;line:00796B
+  class SolvabilityChecker #E0F2F1;line:00796B {
+    +hasWinningRoute(maze, enemies, strategy, maxStates): boolean
+    +findWinningRoute(maze, enemies, strategy): Optional<List<Direction>>
+  }
+  class MazeValidator #E0F2F1;line:00796B {
+    +validate(Maze)
+  }
+  interface MazeSource #E0F2F1;line:00796B {
+    +id(): String
+    +load(): Maze
+  }
+  class MazeCatalogue #E0F2F1;line:00796B {
+    -templates: Map<String, Maze>
+    --
+    +MazeCatalogue(List<MazeSource>)
+    +load(mazeId): Maze
+    +list(): List<MazeInfo>
+  }
+}
+package "adapter (domain.adapter)" #E1F5FE {
+  class LegacyTextMazeAdapter <<Adapter>> #E1F5FE;line:0288D1 {
+    -reader: LegacyTextMazeReader
+    -resource: String
+    --
+    +id(): String
+    +load(): Maze
+  }
+  class LegacyTextMazeReader <<Adaptee>> #E1F5FE;line:0288D1 {
+    +readGrid(resource): char[][]
+  }
+  class JsonMazeSource #E1F5FE;line:0288D1 {
+    -resource: String
+    --
+    +id(): String
+    +load(): Maze
+  }
+}
+class StrategyRegistry #FFFBE6;line:F9A825
+class GameSession #F3E5F5;line:7B1FA2
+class Maze #F3E5F5;line:7B1FA2
+GameSessionBuilder --> StrategyRegistry : forLevel(levelId)
+GameSessionBuilder --> MazeCatalogue : load(mazeId)
+GameSessionBuilder --> InhabitantFactory : createEnemies(...)
+GameSessionBuilder ..> GameSession : «creates»
+GameSessionBuilder --> SolvabilityChecker : deterministic levels
+MazeBuilder --> MazeValidator : build() validates
+MazeBuilder ..> Maze : «creates»
+DefaultInhabitantFactory ..|> InhabitantFactory
+MazeCatalogue o-- MazeSource : 1..*
+LegacyTextMazeAdapter ..|> MazeSource
+JsonMazeSource ..|> MazeSource
+LegacyTextMazeAdapter --> LegacyTextMazeReader : delegates to
+LegacyTextMazeAdapter ..> MazeBuilder : translates chars to cells
+JsonMazeSource ..> MazeBuilder : feeds cells to
+note right of MazeValidator
+  Rejects (InvalidMazeException) a maze unless:
+  8 <= W, H <= 40 · exactly one ENTRANCE ·
+  at least one EXIT · every LOOPHOLE has exactly one
+  partner · BFS from ENTRANCE reaches every EXIT
+  through non-WALL cells.
+end note
+note bottom of GameSessionBuilder
+  Not a Spring bean: GameFacade creates a new builder per
+  request, because it carries per-request state.
+  build(): strategy = strategies.forLevel(levelId) (fails first),
+  maze = catalogue.load(mazeId), seed = seed or clock.millis(),
+  enemies on random FLOOR cells away from ENTRANCE; for a
+  deterministic strategy, redrawn until solvable.
+  startedAt = clock.instant().
+  restartOf(old): same id, playerName and SessionConfig (seed).
+end note
+legend bottom
+|= Item |= Description |
+| **Builder** | GameSessionBuilder / MazeBuilder assemble objects with many optional parts (size, seed, gem rate, enemy count) step by step. |
+| **Factory** | InhabitantFactory is the only place that creates Enemy and Gem (GemSpawner calls createGem too); a new kind of enemy or gem is a local change. |
+| **Adapter** | LegacyTextMazeAdapter wraps the legacy .txt reader (adaptee returns a raw char grid) so it speaks MazeSource. Ships with mazes/catacomb-legacy.txt. |
+| **Prototype** | MazeCatalogue.load() returns template.copy(), so games never share mutable state. |
+| **Packages** | MazeSource and MazeCatalogue live in creation, so adapter -> creation is the only direction (no cycle). |
+endlegend
+@enduml

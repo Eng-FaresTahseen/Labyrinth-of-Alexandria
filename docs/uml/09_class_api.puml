@@ -1,0 +1,132 @@
+@startuml 09_class_api
+title 09  Class Diagram 5/6 — Presentation Layer: Controllers, DTOs and Error Handling (package api)  (Internal reference)
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam roundcorner 8
+skinparam ArrowColor #455A64
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #F9A825
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+package "api" #FFF1DE {
+  class GameController <<RestController>> #FFF1DE;line:E8871E {
+    +start(StartGameRequest): ResponseEntity<GameStateDto>
+    +get(id): GameStateDto
+    +move(id, MoveRequest): TurnResultDto
+    +hud(id): HudDto
+    +restart(id): GameStateDto
+    +delete(id): ResponseEntity<Void>  «204»
+  }
+  class DtoMapper <<Assembler>> #FFF1DE;line:E8871E {
+    +toDto(GameSnapshot): GameStateDto
+    +toDto(TurnResult, HudSnapshot): TurnResultDto
+    +toDto(MazeInfo): MazeSummaryDto
+    +toDto(LevelDescriptor): LevelDto
+    +toDto(GameEvent): EventDto
+    +toDto(HudSnapshot): HudDto
+    +toCommand(StartGameRequest): StartGameCommand
+  }
+  class TurnResultDto <<DTO>> #FFF1DE;line:E8871E {
+    +state: GameStateDto
+    +events: List<EventDto>
+    +hud: HudDto
+  }
+  class GameStateDto <<DTO>> #FFF1DE;line:E8871E {
+    +gameId: String
+    +status: String
+    +playerName: String
+    +levelId: String
+    +turn: int
+    +width: int
+    +height: int
+    +grid: List<String>
+    +hero: PositionDto
+    +lives: int
+    +enemies: List<PositionDto>
+    +gems: List<PositionDto>
+    +gemsCollected: int
+    +score: ScoreDto [0..1]
+  }
+  class PositionDto <<DTO>> #FFF1DE;line:E8871E {
+    +x: int
+    +y: int
+  }
+  class ScoreDto <<DTO>> #FFF1DE;line:E8871E {
+    +gemsCollected: int
+    +turnsTaken: int
+    +livesRemaining: int
+    +elapsedSeconds: long
+  }
+  class CatalogueController <<RestController>> #FFF1DE;line:E8871E {
+    +mazes(): List<MazeSummaryDto>
+    +levels(): List<LevelDto>
+  }
+  class ApiExceptionHandler <<RestControllerAdvice>> #FFF1DE;line:E8871E {
+    +notFound(ex, request): ResponseEntity<ErrorDto>
+    +badRequest(ex, request): ResponseEntity<ErrorDto>
+    +unreadable(ex, request): ResponseEntity<ErrorDto>
+    +invalid(ex, request): ResponseEntity<ErrorDto>
+    +conflict(ex, request): ResponseEntity<ErrorDto>
+  }
+  class EventDto <<DTO>> #FFF1DE;line:E8871E {
+    +type: String
+    +payload: Map
+  }
+  class HudDto <<DTO>> #FFF1DE;line:E8871E {
+    +lives: int
+    +x: int
+    +y: int
+    +turn: int
+    +bearingDegrees: double
+    +compass8: String
+    +gemsCollected: int
+    +levelId: String
+  }
+  class MoveRequest <<DTO>> #FFF1DE;line:E8871E {
+    +direction: Direction
+  }
+  class StartGameRequest <<DTO>> #FFF1DE;line:E8871E {
+    +playerName: String
+    +mazeId: String
+    +levelId: String
+    +seed: Long?
+  }
+  class ErrorDto <<DTO>> #FFF1DE;line:E8871E {
+    +timestamp: Instant
+    +status: int
+    +error: String
+    +message: String
+    +path: String
+  }
+  class LevelDto <<DTO>> #FFF1DE;line:E8871E
+  class MazeSummaryDto <<DTO>> #FFF1DE;line:E8871E
+}
+class GameFacade <<facade>> #E6F4EA;line:2E7D32
+class GameSnapshot #F3E5F5;line:7B1FA2
+class HudSnapshot #E1F5FE;line:0288D1
+TurnResultDto *-- EventDto : 0..*
+TurnResultDto *-- GameStateDto
+GameStateDto *-- ScoreDto : 0..1
+GameStateDto *-- PositionDto
+TurnResultDto *-- HudDto
+GameController ..> TurnResultDto
+GameController ..> HudDto
+GameController --> DtoMapper
+GameController ..> MoveRequest
+GameController ..> StartGameRequest
+GameController --> GameFacade : only collaborator
+CatalogueController ..> LevelDto
+CatalogueController ..> MazeSummaryDto
+CatalogueController --> GameFacade
+ApiExceptionHandler ..> ErrorDto : builds
+DtoMapper ..> GameSnapshot : reads
+DtoMapper ..> HudSnapshot : reads
+legend bottom
+|= Item |= Description |
+| **Routes** | GET /api/mazes · GET /api/levels · POST /api/games · GET /api/games/{id} · POST /api/games/{id}/moves · GET /api/games/{id}/hud · POST /api/games/{id}/restart · DELETE /api/games/{id} |
+| **Rule** | Controllers talk only to GameFacade. DTOs exist only in this layer; the domain never imports org.springframework.web. |
+| **Errors** | 400 illegal move / invalid request / unknown level · 404 unknown game or maze id · 409 move on a finished game, all as ErrorDto. |
+| **Naming** | The spec's suggested body field "level" is named levelId everywhere (request, DTOs, domain) for one consistent name; stated in the README. |
+endlegend
+@enduml
